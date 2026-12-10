@@ -1,17 +1,19 @@
 import tkinter as tk
 from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import datetime
-from tkinter import messagebox, ttk
+from pathlib import Path
+from tkinter import filedialog, messagebox, ttk
 
 from .competitions import Competition, load_competitions
-from .console import DATE_FORMAT, format_match
 from .errors import AppError
 from .i18n import Translator
 from .models import Match, Team, TeamMatch
 from .name_swaps import apply_name_swaps
+from .race_card import create_race_card, suggested_file_name
 from .scrapers import LineupScraper, scraper_for, supported_sites
 
 LOGO_HEIGHT = 132
+DATE_FORMAT = "%d.%m.%Y %H:%M"
 
 
 def add_field(parent, row: int, label: str, value: str) -> tk.StringVar:
@@ -240,6 +242,10 @@ class App(tk.Tk):
         for box in (self.type_box, self.language_box):
             box.configure(state="disabled" if busy else "readonly")
 
+    def report_callback_exception(self, _type, error, _traceback) -> None:
+        """Without a console, Tk would otherwise hide unexpected errors."""
+        self._show_error(error)
+
     def _show_error(self, error: Exception) -> None:
         if isinstance(error, AppError):
             text = self.t(error.key, **error.params)
@@ -248,11 +254,28 @@ class App(tk.Tk):
         messagebox.showerror(self.t("error"), text, parent=self)
 
     def generate(self) -> None:
+        self.status.set("")
         try:
             self.editor.save()
+            pdf = create_race_card(self.match, self.competition.heats, self.t)
+            path = filedialog.asksaveasfilename(
+                parent=self,
+                title=self.t("save_title"),
+                initialfile=suggested_file_name(self.match),
+                defaultextension=".pdf",
+                filetypes=[(self.t("pdf_files"), "*.pdf")],
+            )
+            if not path:
+                return
+            self._write(Path(path), pdf)
         except AppError as error:
             self._show_error(error)
             return
-        name = self.competition.names[self.t.language]
-        print(format_match(self.match, name, self.t), flush=True)
-        self.status.set(self.t("generated"))
+        self.status.set(self.t("generated", path=Path(path).name))
+
+    @staticmethod
+    def _write(path: Path, content: bytes) -> None:
+        try:
+            path.write_bytes(content)
+        except OSError as error:
+            raise AppError("error_save", reason=error.strerror) from error

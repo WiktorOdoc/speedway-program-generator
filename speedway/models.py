@@ -11,6 +11,19 @@ class Rider:
     name: str = ""
 
 
+@dataclass(frozen=True)
+class HeatEntry:
+    helmet: str  # a helmet colour from data/theme.toml
+    number: int | None = None  # None until a rider is nominated
+
+
+@dataclass(frozen=True)
+class Heat:
+    number: int
+    entries: tuple[HeatEntry, ...]
+    nominated: bool = False  # riders are chosen during the match
+
+
 @dataclass
 class Team:
     name: str = ""
@@ -33,6 +46,11 @@ class Match(ABC):
 
     @property
     @abstractmethod
+    def title(self) -> str:
+        """Short name of the meeting, e.g. for the file name."""
+
+    @property
+    @abstractmethod
     def riders(self) -> list[Rider]:
         """Everyone in the meeting."""
 
@@ -41,6 +59,10 @@ class Match(ABC):
 class TeamMatch(Match):
     home: Team = field(default_factory=Team)
     away: Team = field(default_factory=Team)
+
+    @property
+    def title(self) -> str:
+        return " - ".join(filter(None, (self.home.name, self.away.name)))
 
     @property
     def riders(self) -> list[Rider]:

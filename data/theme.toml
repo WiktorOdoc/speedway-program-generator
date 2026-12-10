@@ -1,0 +1,33 @@
+# ============================================================
+#  COLOURS OF THE RACE CARD
+#  Change them here. They apply the next time you press Generate.
+#  Format: "#RRGGBB", "#FFFFFF" is white (uses no ink).
+# ============================================================
+
+[helmets]
+# number = the small box with the rider's number
+# row    = the background of the rest of the row
+red    = { number = "#F58A84", row = "#FBE0DE" }
+blue   = { number = "#8DB6F2", row = "#DEE9FB" }
+yellow = { number = "#FFE45E", row = "#FFF6C9" }
+white  = { number = "#FFFFFF", row = "#FFFFFF" }
+
+[colors]
+header      = "#E4E4E4"   # table headings
+total       = "#ECECEC"   # totals, the running score and rider numbers in the team tables
+text        = "#000000"
+line        = "#A0A0A0"   # thin lines inside tables
+strong_line = "#404040"   # table borders and lines between heats
+
+# ============================================================
+#  OTHER SETTINGS
+# ============================================================
+
+[page]
+margin_mm = 8
+show_logos = true
+
+[fonts]
+# Files from C:\Windows\Fonts
+regular = "tahoma.ttf"
+bold    = "tahomabd.ttf"

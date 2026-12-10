@@ -1,0 +1,26 @@
+# Race order: who rides in each heat, and in which helmet colour.
+#
+# One line per heat, riders from the inside gate outwards: [number, "helmet"].
+# Helmet colours are the names listed in data/theme.toml.
+
+heats = [
+  [[1, "yellow"],  [9, "red"],     [3, "white"],   [11, "blue"]],    # 1
+  [[15, "red"],    [6, "white"],   [14, "blue"],   [7, "yellow"]],   # 2
+  [[5, "yellow"],  [12, "blue"],   [2, "white"],   [13, "red"]],     # 3
+  [[14, "blue"],   [4, "yellow"],  [10, "red"],    [6, "white"]],    # 4
+  [[11, "red"],    [3, "white"],   [12, "blue"],   [4, "yellow"]],   # 5
+  [[13, "red"],    [2, "white"],   [15, "blue"],   [1, "yellow"]],   # 6
+  [[7, "white"],   [10, "blue"],   [5, "yellow"],  [9, "red"]],      # 7
+  [[3, "white"],   [13, "red"],    [4, "yellow"],  [14, "blue"]],    # 8
+  [[9, "red"],     [1, "yellow"],  [10, "blue"],   [2, "white"]],    # 9
+  [[6, "white"],   [11, "red"],    [5, "yellow"],  [12, "blue"]],    # 10
+  [[12, "blue"],   [4, "white"],   [9, "red"],     [1, "yellow"]],   # 11
+  [[2, "yellow"],  [15, "blue"],   [7, "white"],   [11, "red"]],     # 12
+  [[10, "blue"],   [5, "yellow"],  [13, "red"],    [3, "white"]],    # 13
+]
+
+# Heats whose riders are chosen during the match: only the helmet colours.
+nominated_heats = [
+  ["yellow", "red", "white", "blue"],   # 14
+  ["red", "yellow", "blue", "white"],   # 15
+]

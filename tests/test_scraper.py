@@ -7,7 +7,7 @@ from speedway.errors import AppError
 from speedway.i18n import Translator
 from speedway.name_swaps import parse_swaps
 from speedway.scrapers import scraper_for
-from speedway.scrapers.ekstraliga import EkstraligaScraper
+from speedway.scrapers.ekstraliga import EkstraligaScraper, city_of
 from speedway.timezone import central_european_time
 
 EKSTRALIGA = next(c for c in load_competitions() if c.id == "ekstraliga")
@@ -74,6 +74,20 @@ class ParseTest(unittest.TestCase):
             with self.subTest(key), self.assertRaises(AppError) as caught:
                 self.parse(html)
             self.assertEqual(caught.exception.key, key)
+
+
+class CityTest(unittest.TestCase):
+    def test_city_of(self):
+        cases = {
+            "PRES GRUPA DEWELOPERSKA Toruń": "Toruń",
+            "EBUT.PL STAL Gorzów": "Gorzów",
+            "STELMET FALUBAZ Zielona Góra": "Zielona Góra",
+            "MOONFIN MAGNUS Ostrów Wlkp.": "Ostrów Wlkp.",
+            "Holsted Tigers": "Holsted Tigers",
+            "MOTOR": "MOTOR",
+        }
+        for name, city in cases.items():
+            self.assertEqual(city_of(name), city)
 
 
 class LinkTest(unittest.TestCase):

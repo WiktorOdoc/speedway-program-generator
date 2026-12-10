@@ -1,6 +1,6 @@
 {
   "language_name": "English",
-  "app_title": "Speedway programme",
+  "app_title": "Speedway Program Generator",
   "language": "Language",
   "match_type": "Match type",
   "link": "Match link",
@@ -12,7 +12,7 @@
   "supported_sites": "Supported sites: {sites}",
   "clear": "Clear",
   "generate": "Generate",
-  "generated": "Lineup printed to the console.",
+  "generated": "Saved: {path}",
   "date": "Date and time",
   "date_hint": "DD.MM.YYYY HH:MM",
   "stadium": "Stadium",
@@ -29,5 +29,19 @@
   "error_page_format": "No match data found. The site may have changed its format. You can still enter the lineup by hand.",
   "error_wrong_competition": "This link is for a different competition: {found}. Selected: {expected}.",
   "error_name_swaps": "Invalid line in {file}: \"{line}\". Use the format: old name -> new name",
-  "error_unexpected": "Unexpected error: {reason}"
+  "error_unexpected": "Unexpected error: {reason}",
+  "save_title": "Save the programme",
+  "pdf_files": "PDF files",
+  "error_save": "Could not save the file. If it is open in another program, close it and try again. ({reason})",
+  "card_number": "No.",
+  "card_total": "Total",
+  "card_bonus": "B",
+  "card_team_total": "Total points scored",
+  "card_heat": "Heat",
+  "card_rider": "Rider",
+  "card_replacement": "Replacement",
+  "card_points": "Pts",
+  "card_home": "Home",
+  "card_away": "Away",
+  "card_nominated": "NOMINATED HEATS"
 }

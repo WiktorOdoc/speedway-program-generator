@@ -23,6 +23,14 @@ DATA_KEY = '"data":'
 LOGO_URL = "https://media.speedwayekstraliga.pl/teams/{team_id}_{season}_128x128.png"
 
 
+def city_of(team_name: str) -> str:
+    """The site writes "SPONSOR CLUB City", so the city follows the capitals."""
+    words = team_name.split()
+    while any(word.isupper() for word in words):
+        words.pop(0)
+    return " ".join(words) or team_name
+
+
 class EkstraligaScraper(LineupScraper):
     site = "ekstraliga.pl"
 
@@ -33,7 +41,7 @@ class EkstraligaScraper(LineupScraper):
         page = download(f"https://ekstraliga.pl/se/mecz/{self._match_id(url)}")
         match, logo_urls = self.parse(page.decode("utf-8"), competition)
         for team, logo_url in zip((match.home, match.away), logo_urls):
-            team.logo = self._fetch_logo(team.name, logo_url)
+            team.logo = self._fetch_logo(city_of(team.name), logo_url)
         return match
 
     def parse(self, page: str, competition: Competition) -> tuple[TeamMatch, list[str]]:
@@ -108,9 +116,12 @@ class EkstraligaScraper(LineupScraper):
         team.coach = source["coach"] or source["manager"] or ""
 
     @staticmethod
-    def _fetch_logo(team_name: str, url: str) -> Path | None:
-        """Download each team's logo once. A missing one must not block the lineup."""
-        file_name = re.sub(r'[<>:"/\\|?*]', "_", team_name)
+    def _fetch_logo(city: str, url: str) -> Path | None:
+        """Download each team's logo once. A missing one must not block the lineup.
+
+        Files are named after the city, as the rest of the name has sponsors in it.
+        """
+        file_name = re.sub(r'[<>:"/\\|?*]', "_", city)
         path = LOGO_DIR / f"{file_name}.png"
         if not path.exists():
             try:

@@ -4,5 +4,6 @@
   "default": true,
   "home_numbers": [9, 10, 11, 12, 13, 14, 15, 16],
   "away_numbers": [1, 2, 3, 4, 5, 6, 7, 8],
+  "race_order": "ekstraliga",
   "source_codes": { "ekstraliga.pl": "PGEE" }
 }

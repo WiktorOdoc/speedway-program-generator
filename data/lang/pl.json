@@ -1,6 +1,6 @@
 {
   "language_name": "Polski",
-  "app_title": "Program żużlowy",
+  "app_title": "Generator programów żużlowych",
   "language": "Język",
   "match_type": "Rodzaj zawodów",
   "link": "Link do meczu",
@@ -12,7 +12,7 @@
   "supported_sites": "Obsługiwane strony: {sites}",
   "clear": "Wyczyść",
   "generate": "Generuj",
-  "generated": "Skład wypisany w konsoli.",
+  "generated": "Zapisano: {path}",
   "date": "Data i godzina",
   "date_hint": "DD.MM.RRRR GG:MM",
   "stadium": "Stadion",
@@ -29,5 +29,19 @@
   "error_page_format": "Nie znaleziono danych meczu. Strona mogła zmienić format. Skład możesz wpisać ręcznie.",
   "error_wrong_competition": "Ten link dotyczy innych zawodów: {found}. Wybrano: {expected}.",
   "error_name_swaps": "Błędny wiersz w pliku {file}: „{line}”. Użyj formatu: stare nazwisko -> nowe nazwisko",
-  "error_unexpected": "Nieoczekiwany błąd: {reason}"
+  "error_unexpected": "Nieoczekiwany błąd: {reason}",
+  "save_title": "Zapisz program",
+  "pdf_files": "Pliki PDF",
+  "error_save": "Nie udało się zapisać pliku. Jeśli jest otwarty w innym programie, zamknij go i spróbuj ponownie. ({reason})",
+  "card_number": "Nr",
+  "card_total": "Suma",
+  "card_bonus": "B",
+  "card_team_total": "Suma zdobytych punktów",
+  "card_heat": "Bieg",
+  "card_rider": "Zawodnik",
+  "card_replacement": "Zastępuje",
+  "card_points": "Pkt",
+  "card_home": "Gosp.",
+  "card_away": "Gość",
+  "card_nominated": "BIEGI NOMINOWANE"
 }

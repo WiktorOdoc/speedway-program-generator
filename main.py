@@ -1,9 +1,14 @@
-import sys
-
-from speedway.gui import App
+import tkinter as tk
+from tkinter import messagebox
 
 if __name__ == "__main__":
-    # Rider names need UTF-8, which Windows does not use for redirected output.
-    if sys.stdout:
-        sys.stdout.reconfigure(encoding="utf-8")
-    App().mainloop()
+    try:
+        from speedway.gui import App
+
+        app = App()
+    except Exception as error:
+        # There is no console to show it in, e.g. when a package is missing.
+        tk.Tk().withdraw()
+        messagebox.showerror("Speedway Program Generator", f"{type(error).__name__}: {error}")
+        raise SystemExit(1)
+    app.mainloop()
