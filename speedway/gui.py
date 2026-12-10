@@ -1,0 +1,258 @@
+import tkinter as tk
+from concurrent.futures import Future, ThreadPoolExecutor
+from datetime import datetime
+from tkinter import messagebox, ttk
+
+from .competitions import Competition, load_competitions
+from .console import DATE_FORMAT, format_match
+from .errors import AppError
+from .i18n import Translator
+from .models import Match, Team, TeamMatch
+from .name_swaps import apply_name_swaps
+from .scrapers import LineupScraper, scraper_for, supported_sites
+
+LOGO_HEIGHT = 132
+
+
+def add_field(parent, row: int, label: str, value: str) -> tk.StringVar:
+    """Add a labelled text box and return its variable."""
+    variable = tk.StringVar(parent, value)
+    ttk.Label(parent, text=label).grid(row=row, column=0, sticky="e", padx=(0, 6))
+    ttk.Entry(parent, textvariable=variable, width=36).grid(
+        row=row, column=1, sticky="ew", pady=2
+    )
+    return variable
+
+
+class TeamEditor(ttk.LabelFrame):
+    """Editable name, riders and coach of one team."""
+
+    def __init__(self, parent, title: str, team: Team, t: Translator):
+        super().__init__(parent, text=title, padding=10)
+        self.team = team
+        self.columnconfigure(1, weight=1)
+        self._add_logo()
+        self.name = add_field(self, 1, t("team_name"), team.name)
+        self.riders = [
+            add_field(self, row, f"{rider.number}.", rider.name)
+            for row, rider in enumerate(team.riders, start=2)
+        ]
+        self.coach = add_field(self, 2 + len(team.riders), t("coach"), team.coach)
+
+    def _add_logo(self) -> None:
+        # The space is kept without a logo too, so the window does not jump.
+        area = ttk.Frame(self, height=LOGO_HEIGHT)
+        area.grid(row=0, column=0, columnspan=2, sticky="ew")
+        area.pack_propagate(False)
+        if self.team.logo:
+            try:
+                # Kept on self: Tk drops images that Python no longer refers to.
+                self._image = tk.PhotoImage(master=self, file=str(self.team.logo))
+            except tk.TclError:
+                return
+            ttk.Label(area, image=self._image).pack()
+
+    def save(self) -> None:
+        self.team.name = self.name.get().strip()
+        self.team.coach = self.coach.get().strip()
+        for rider, variable in zip(self.team.riders, self.riders):
+            rider.name = variable.get().strip()
+
+
+class TeamMatchEditor(ttk.Frame):
+    def __init__(self, parent, match: TeamMatch, t: Translator, date_text: str | None):
+        super().__init__(parent)
+        self.match = match
+        self.columnconfigure((0, 1), weight=1, uniform="team")
+
+        if date_text is None:
+            date_text = match.date.strftime(DATE_FORMAT) if match.date else ""
+        details = ttk.Frame(self)
+        details.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 10))
+        details.columnconfigure(1, weight=1)
+        self.date = add_field(details, 0, f"{t('date')} ({t('date_hint')})", date_text)
+        self.stadium = add_field(details, 1, t("stadium"), match.stadium)
+        self.round = add_field(details, 2, t("round"), match.round)
+
+        self.teams = [
+            TeamEditor(self, t("home"), match.home, t),
+            TeamEditor(self, t("away"), match.away, t),
+        ]
+        for column, editor in enumerate(self.teams):
+            editor.grid(row=1, column=column, sticky="nsew", padx=4)
+
+    def save_texts(self) -> None:
+        """Save everything except the date, which may be half-typed."""
+        self.match.stadium = self.stadium.get().strip()
+        self.match.round = self.round.get().strip()
+        for editor in self.teams:
+            editor.save()
+
+    def save(self) -> None:
+        text = self.date.get().strip()
+        try:
+            date = datetime.strptime(text, DATE_FORMAT) if text else None
+        except ValueError:
+            raise AppError("error_bad_date", value=text) from None
+        self.save_texts()
+        self.match.date = date
+
+
+# A new kind of match (e.g. individual) needs its own editor here.
+EDITORS = {TeamMatch: TeamMatchEditor}
+
+
+class App(tk.Tk):
+    def __init__(self):
+        super().__init__()
+        self.t = Translator()
+        self.competitions = load_competitions()
+        self.competition = self.competitions[0]
+        self.match: Match = self.competition.empty_match()
+        self.url = tk.StringVar(self)
+        self.status = tk.StringVar(self)
+        self._executor = ThreadPoolExecutor(max_workers=1)
+        self._build()
+
+    def _build(self, date_text: str | None = None) -> None:
+        """Draw the window in the current language."""
+        t = self.t
+        self.title(t("app_title"))
+        self.body = ttk.Frame(self, padding=12)
+        self.body.pack(fill="both", expand=True)
+        self._build_source_area()
+
+        # Packed before the editor so the buttons stay visible in a small window.
+        bottom = ttk.Frame(self.body)
+        bottom.pack(side="bottom", fill="x", pady=(10, 0))
+        ttk.Label(bottom, textvariable=self.status).pack(side="left")
+        self.generate_button = ttk.Button(bottom, text=t("generate"), command=self.generate)
+        self.generate_button.pack(side="right")
+        self.clear_button = ttk.Button(bottom, text=t("clear"), command=self.clear)
+        self.clear_button.pack(side="right", padx=6)
+
+        self.editor = None
+        self._show_match(date_text)
+
+    def _build_source_area(self) -> None:
+        t = self.t
+        area = ttk.Frame(self.body)
+        area.pack(fill="x")
+        area.columnconfigure(1, weight=1)
+
+        ttk.Label(area, text=t("match_type")).grid(row=0, column=0, sticky="e", padx=(0, 6))
+        self.type_box = ttk.Combobox(
+            area, state="readonly", values=[c.names[t.language] for c in self.competitions]
+        )
+        self.type_box.current(self.competitions.index(self.competition))
+        self.type_box.bind("<<ComboboxSelected>>", self._change_competition)
+        self.type_box.grid(row=0, column=1, sticky="w")
+
+        ttk.Label(area, text=t("language")).grid(row=0, column=2, sticky="e", padx=6)
+        self.language_box = ttk.Combobox(
+            area, state="readonly", width=10, values=list(t.languages.values())
+        )
+        self.language_box.current(list(t.languages).index(t.language))
+        # Delayed: redrawing removes this box, so it must finish closing first.
+        self.language_box.bind(
+            "<<ComboboxSelected>>", lambda _event: self.after_idle(self._change_language)
+        )
+        self.language_box.grid(row=0, column=3)
+
+        ttk.Label(area, text=t("link")).grid(row=1, column=0, sticky="e", padx=(0, 6))
+        link = ttk.Entry(area, textvariable=self.url)
+        link.grid(row=1, column=1, columnspan=2, sticky="ew", pady=6, padx=(0, 6))
+        link.bind("<Return>", lambda _event: self.load_button.invoke())
+        self.load_button = ttk.Button(area, text=t("load"), command=self.load)
+        self.load_button.grid(row=1, column=3, sticky="ew")
+        ttk.Label(
+            area, text=t("supported_sites", sites=supported_sites()), foreground="gray40"
+        ).grid(row=2, column=1, columnspan=3, sticky="w")
+
+    def _show_match(self, date_text: str | None = None) -> None:
+        if self.editor:
+            self.editor.destroy()
+        self.editor = EDITORS[type(self.match)](self.body, self.match, self.t, date_text)
+        self.editor.pack(fill="both", expand=True, pady=(12, 0))
+
+    def _change_language(self) -> None:
+        self.editor.save_texts()
+        date_text = self.editor.date.get()
+        self.t.language = list(self.t.languages)[self.language_box.current()]
+        self.status.set("")
+        self.body.destroy()
+        self._build(date_text)
+
+    def _change_competition(self, _event) -> None:
+        chosen = self.competitions[self.type_box.current()]
+        if chosen is not self.competition:
+            self.competition = chosen
+            self.clear()
+
+    def clear(self) -> None:
+        self.match = self.competition.empty_match()
+        self.status.set("")
+        self._show_match()
+
+    def load(self) -> None:
+        url = self.url.get()
+        try:
+            scraper = scraper_for(url)
+        except AppError as error:
+            self._show_error(error)
+            return
+        self._set_busy(True)
+        self.status.set(self.t("loading"))
+        # Runs in the background so that the window does not freeze.
+        self._wait_for(self._executor.submit(self._fetch, scraper, url, self.competition))
+
+    @staticmethod
+    def _fetch(scraper: LineupScraper, url: str, competition: Competition) -> Match:
+        match = scraper.fetch(url, competition)
+        apply_name_swaps(match)
+        return match
+
+    def _wait_for(self, future: Future) -> None:
+        if not future.done():
+            self.after(100, self._wait_for, future)
+            return
+        self._set_busy(False)
+        self.status.set("")
+        try:
+            self.match = future.result()
+        except Exception as error:
+            self._show_error(error)
+            return
+        self._show_match()
+        self.status.set(self._load_summary())
+
+    def _load_summary(self) -> str:
+        has_riders = any(rider.name for rider in self.match.riders)
+        summary = self.t("loaded" if has_riders else "loaded_no_riders")
+        if isinstance(self.match, TeamMatch):
+            if not (self.match.home.logo and self.match.away.logo):
+                summary += " " + self.t("logos_missing")
+        return summary
+
+    def _set_busy(self, busy: bool) -> None:
+        for button in (self.load_button, self.clear_button, self.generate_button):
+            button.state(["disabled" if busy else "!disabled"])
+        for box in (self.type_box, self.language_box):
+            box.configure(state="disabled" if busy else "readonly")
+
+    def _show_error(self, error: Exception) -> None:
+        if isinstance(error, AppError):
+            text = self.t(error.key, **error.params)
+        else:
+            text = self.t("error_unexpected", reason=repr(error))
+        messagebox.showerror(self.t("error"), text, parent=self)
+
+    def generate(self) -> None:
+        try:
+            self.editor.save()
+        except AppError as error:
+            self._show_error(error)
+            return
+        name = self.competition.names[self.t.language]
+        print(format_match(self.match, name, self.t), flush=True)
+        self.status.set(self.t("generated"))

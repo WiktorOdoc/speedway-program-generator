@@ -1,0 +1,9 @@
+# Zamiana nazwisk / Custom rider names
+#
+# Jedna zamiana w wierszu: nazwisko ze strony -> nazwisko w programie
+# One swap per line: name on the website -> name in the programme
+#
+# Wiersze zaczynające się od # są pomijane. Usuń #, aby włączyć przykład.
+# Lines starting with # are ignored. Remove the # to switch the example on.
+#
+Artem Laguta -> Artiom Łaguta
