@@ -9,7 +9,7 @@
   "loaded": "Skład pobrany. Możesz go teraz edytować.",
   "loaded_no_riders": "Dane meczu pobrane, ale składy nie są jeszcze podane.",
   "logos_missing": "Nie udało się pobrać wszystkich herbów.",
-  "supported_sites": "Obsługiwane strony: {sites}",
+  "supported_sites": "Znajdź zawody na stronie:",
   "clear": "Wyczyść",
   "generate": "Generuj",
   "generated": "Zapisano: {path}",
@@ -43,5 +43,14 @@
   "card_points": "Pkt",
   "card_home": "Gosp.",
   "card_away": "Gość",
-  "card_nominated": "BIEGI NOMINOWANE"
+  "card_nominated": "BIEGI NOMINOWANE",
+  "event_name": "Nazwa zawodów",
+  "racing_number": "Numer",
+  "country": "Kraj",
+  "card_place": "Msc",
+  "error_no_start_list": "Nie znaleziono listy startowej na tej stronie. Skład możesz wpisać ręcznie.",
+  "loaded_riders_only": "Lista startowa pobrana. Sprawdź nazwę zawodów, datę i stadion.",
+  "card_position": "Lp.",
+  "card_racing_number": "Nr",
+  "card_country": "Kraj"
 }

@@ -12,6 +12,12 @@ blue   = { number = "#8DB6F2", row = "#DEE9FB" }
 yellow = { number = "#FFE45E", row = "#FFF6C9" }
 white  = { number = "#FFFFFF", row = "#FFFFFF" }
 
+[individual]
+# The SGP and SEC table. White helmets are a very light grey, so that the many
+# empty boxes can stay white and use no ink. Helmet boxes have a dark outline.
+background   = "#FFFFFF"
+white_helmet = "#F0F0F0"
+
 [colors]
 header      = "#E4E4E4"   # table headings
 total       = "#ECECEC"   # totals, the running score and rider numbers in the team tables

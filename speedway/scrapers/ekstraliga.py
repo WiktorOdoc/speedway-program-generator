@@ -7,14 +7,13 @@ picking names out of the HTML tables.
 import json
 import re
 from pathlib import Path
-from urllib.parse import urlsplit
 
 from .. import LOGO_DIR
 from ..competitions import Competition, TeamCompetition
 from ..errors import AppError
 from ..models import Team, TeamMatch
 from ..timezone import central_european_time
-from .base import LineupScraper, download
+from .base import LineupScraper, download, split_url
 
 MATCH_PATH = re.compile(r"^/(?:en/)?se/(?:match|mecz)/(\d+)/?$")
 DATA_CHUNK = re.compile(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)', re.DOTALL)
@@ -51,16 +50,9 @@ class EkstraligaScraper(LineupScraper):
         except (LookupError, TypeError, ValueError, AttributeError) as error:
             raise AppError("error_page_format") from error
 
-    @staticmethod
-    def _match_id(url: str) -> str | None:
-        url = url.strip()
-        try:
-            parts = urlsplit(url if "://" in url else f"https://{url}")
-        except ValueError:
-            return None
-        if parts.hostname not in ("ekstraliga.pl", "www.ekstraliga.pl"):
-            return None
-        found = MATCH_PATH.match(parts.path)
+    def _match_id(self, url: str) -> str | None:
+        host, path = split_url(url)
+        found = MATCH_PATH.match(path) if host == self.site else None
         return found[1] if found else None
 
     @staticmethod
@@ -76,7 +68,7 @@ class EkstraligaScraper(LineupScraper):
         code = info["match_type"]["shortname"]["pl"]
         if (
             not isinstance(competition, TeamCompetition)
-            or code != competition.source_codes.get(self.site)
+            or code != competition.sources[self.site].code
         ):
             raise AppError(
                 "error_wrong_competition",

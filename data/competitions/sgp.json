@@ -1,0 +1,15 @@
+{
+  "name": { "pl": "Speedway Grand Prix (SGP)", "en": "Speedway Grand Prix (SGP)" },
+  "kind": "individual",
+  "riders": 18,
+  "race_order": "sgp",
+  "sources": {
+    "fimspeedway.com": {
+      "code": "sgp",
+      "meetings": {
+        "pl": "https://fimspeedway.com/sgp/calendar",
+        "en": "https://fimspeedway.com/sgp/calendar"
+      }
+    }
+  }
+}

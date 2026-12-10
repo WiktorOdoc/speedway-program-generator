@@ -9,7 +9,7 @@
   "loaded": "Lineup loaded. You can edit it now.",
   "loaded_no_riders": "Match details loaded, but the lineups have not been announced yet.",
   "logos_missing": "Some team logos could not be downloaded.",
-  "supported_sites": "Supported sites: {sites}",
+  "supported_sites": "Find the meeting on:",
   "clear": "Clear",
   "generate": "Generate",
   "generated": "Saved: {path}",
@@ -43,5 +43,14 @@
   "card_points": "Pts",
   "card_home": "Home",
   "card_away": "Away",
-  "card_nominated": "NOMINATED HEATS"
+  "card_nominated": "NOMINATED HEATS",
+  "event_name": "Event name",
+  "racing_number": "Number",
+  "country": "Country",
+  "card_place": "Pos.",
+  "error_no_start_list": "No start list was found on this page. You can still enter the riders by hand.",
+  "loaded_riders_only": "Start list loaded. Check the event name, date and stadium.",
+  "card_position": "#",
+  "card_racing_number": "No.",
+  "card_country": "Nat."
 }

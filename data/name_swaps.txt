@@ -6,4 +6,4 @@
 # Wiersze zaczynające się od # są pomijane. Usuń #, aby włączyć przykład.
 # Lines starting with # are ignored. Remove the # to switch the example on.
 #
-Artem Laguta -> Artiom Łaguta
+#Artem Laguta -> Artiom Łaguta

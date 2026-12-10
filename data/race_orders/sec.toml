@@ -1,0 +1,41 @@
+# Race order of the SEC, which was also used in the SGP until 2026.
+#
+# One line per heat: [number, "helmet"], where number is the place on the
+# start list. Helmet colours are the names listed in data/theme.toml.
+
+heats = [
+  [[1, "red"],   [2, "blue"],   [3, "white"],   [4, "yellow"]],    # 1
+  [[5, "red"],   [7, "blue"],   [6, "white"],   [8, "yellow"]],    # 2
+  [[10, "red"],  [11, "blue"],  [9, "white"],   [12, "yellow"]],   # 3
+  [[15, "red"],  [14, "blue"],  [16, "white"],  [13, "yellow"]],   # 4
+  [[13, "red"],  [1, "blue"],   [5, "white"],   [9, "yellow"]],    # 5
+  [[14, "red"],  [10, "blue"],  [2, "white"],   [6, "yellow"]],    # 6
+  [[11, "red"],  [15, "blue"],  [7, "white"],   [3, "yellow"]],    # 7
+  [[4, "red"],   [8, "blue"],   [12, "white"],  [16, "yellow"]],   # 8
+  [[6, "red"],   [16, "blue"],  [1, "white"],   [11, "yellow"]],   # 9
+  [[12, "red"],  [5, "blue"],   [15, "white"],  [2, "yellow"]],    # 10
+  [[8, "red"],   [9, "blue"],   [3, "white"],   [14, "yellow"]],   # 11
+  [[13, "red"],  [4, "blue"],   [10, "white"],  [7, "yellow"]],    # 12
+  [[7, "red"],   [12, "blue"],  [14, "white"],  [1, "yellow"]],    # 13
+  [[2, "red"],   [13, "blue"],  [8, "white"],   [11, "yellow"]],   # 14
+  [[16, "red"],  [3, "blue"],   [10, "white"],  [5, "yellow"]],    # 15
+  [[9, "red"],   [6, "blue"],   [4, "white"],   [15, "yellow"]],   # 16
+  [[1, "red"],   [8, "blue"],   [15, "white"],  [10, "yellow"]],   # 17
+  [[9, "red"],   [2, "blue"],   [7, "white"],   [16, "yellow"]],   # 18
+  [[3, "red"],   [12, "blue"],  [13, "white"],  [6, "yellow"]],    # 19
+  [[5, "red"],   [14, "blue"],  [11, "white"],  [4, "yellow"]],    # 20
+]
+
+# A column for the running total follows each of these heats.
+totals_after = [8, 12, 16, 20]
+
+# Heats after the main ones, with riders written in by hand.
+[[finals]]
+name = { pl = "Półfinał", en = "Semi-final" }
+note = { pl = "Miejsca 3, 4, 5 i 6", en = "Riders placed 3rd, 4th, 5th and 6th" }
+helmets = ["red", "blue", "white", "yellow"]
+
+[[finals]]
+name = { pl = "Finał", en = "Final" }
+note = { pl = "Dwaj najlepsi po 20 biegach i dwaj najlepsi z półfinału", en = "Top 2 after heat 20 and top 2 from the semi-final" }
+helmets = ["red", "blue", "white", "yellow"]

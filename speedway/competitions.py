@@ -3,17 +3,29 @@ import json
 import tomllib
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 from . import DATA_DIR
-from .models import Heat, HeatEntry, Match, Team, TeamMatch
+from .models import Heat, HeatEntry, IndividualMatch, Match, Rider, Team, TeamMatch
+
+
+@dataclass(frozen=True)
+class Source:
+    """How one website covers a competition."""
+
+    meetings: dict[str, str]  # language code -> page that lists the meetings
+    code: str = ""  # the site's own code for the competition
+
+    def meetings_url(self, language: str) -> str:
+        return self.meetings[language].format(year=date.today().year)
 
 
 @dataclass(frozen=True)
 class Competition(ABC):
     id: str
     names: dict[str, str]  # language code -> name
-    source_codes: dict[str, str]  # site -> that site's code for this competition
+    sources: dict[str, Source]  # by site
     is_default: bool
     heats: tuple[Heat, ...]
 
@@ -33,12 +45,26 @@ class TeamCompetition(Competition):
         )
 
 
+@dataclass(frozen=True)
+class IndividualCompetition(Competition):
+    rider_count: int  # including reserves
+
+    def empty_match(self) -> IndividualMatch:
+        numbers = range(1, self.rider_count + 1)
+        return IndividualMatch(entrants=[Rider(number) for number in numbers])
+
+
 def load_race_order(name: str) -> tuple[Heat, ...]:
     """Read data/race_orders/<name>.toml. Heats are numbered in file order."""
     path = DATA_DIR / "race_orders" / f"{name}.toml"
     data = tomllib.loads(path.read_text(encoding="utf-8-sig"))
+    totals_after = data.get("totals_after", [])
     heats = [
-        Heat(number, tuple(HeatEntry(helmet, rider) for rider, helmet in entries))
+        Heat(
+            number,
+            tuple(HeatEntry(helmet, rider) for rider, helmet in entries),
+            total_after=number in totals_after,
+        )
         for number, entries in enumerate(data["heats"], start=1)
     ]
     heats += [
@@ -46,6 +72,16 @@ def load_race_order(name: str) -> tuple[Heat, ...]:
         for number, helmets in enumerate(
             data.get("nominated_heats", []), start=len(heats) + 1
         )
+    ]
+    heats += [
+        Heat(
+            number,
+            tuple(HeatEntry(helmet) for helmet in final["helmets"]),
+            nominated=True,
+            names=final["name"],
+            notes=final["note"],
+        )
+        for number, final in enumerate(data.get("finals", []), start=len(heats) + 1)
     ]
     return tuple(heats)
 
@@ -55,7 +91,7 @@ def _load(path: Path) -> Competition:
     common = {
         "id": path.stem,
         "names": data["name"],
-        "source_codes": data.get("source_codes", {}),
+        "sources": {site: Source(**source) for site, source in data["sources"].items()},
         "is_default": data.get("default", False),
         "heats": load_race_order(data["race_order"]),
     }
@@ -65,6 +101,8 @@ def _load(path: Path) -> Competition:
             home_numbers=data["home_numbers"],
             away_numbers=data["away_numbers"],
         )
+    if data["kind"] == "individual":
+        return IndividualCompetition(**common, rider_count=data["riders"])
     raise ValueError(f"{path.name}: unknown kind {data['kind']!r}")
 
 

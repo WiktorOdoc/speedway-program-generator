@@ -98,7 +98,7 @@ class LinkTest(unittest.TestCase):
             " www.ekstraliga.pl/se/mecz/7735/?a=1#b ",
         ):
             with self.subTest(url):
-                self.assertIsInstance(scraper_for(url), EkstraligaScraper)
+                self.assertIsInstance(scraper_for(url, EKSTRALIGA), EkstraligaScraper)
 
     def test_rejected(self):
         for url in (
@@ -109,7 +109,7 @@ class LinkTest(unittest.TestCase):
             "https://[bad",
         ):
             with self.subTest(url), self.assertRaises(AppError):
-                scraper_for(url)
+                scraper_for(url, EKSTRALIGA)
 
 
 class TimeZoneTest(unittest.TestCase):

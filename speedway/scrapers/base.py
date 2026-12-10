@@ -1,6 +1,7 @@
 import urllib.request
 from abc import ABC, abstractmethod
 from http.client import HTTPException
+from urllib.parse import urlsplit
 
 from ..competitions import Competition
 from ..errors import AppError
@@ -11,6 +12,7 @@ class LineupScraper(ABC):
     """Interface for one website that publishes lineups."""
 
     site: str
+    riders_only = False  # whether it lacks the date, stadium and so on
 
     @abstractmethod
     def accepts(self, url: str) -> bool:
@@ -19,6 +21,18 @@ class LineupScraper(ABC):
     @abstractmethod
     def fetch(self, url: str, competition: Competition) -> Match:
         """Load the match. Raises AppError if that is not possible."""
+
+
+def split_url(url: str) -> tuple[str, str]:
+    """Host without "www." and path of a link. Both are empty if it is not valid."""
+    url = url.strip()
+    try:
+        parts = urlsplit(url if "://" in url else f"https://{url}")
+    except ValueError:
+        return "", ""
+    if parts.scheme not in ("http", "https"):
+        return "", ""
+    return (parts.hostname or "").removeprefix("www."), parts.path
 
 
 def download(url: str) -> bytes:

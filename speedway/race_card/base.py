@@ -23,7 +23,7 @@ from ..models import Heat, Match
 FONT_DIR = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
 PAGE_WIDTH, PAGE_HEIGHT = (size / mm for size in landscape(A4))
 CELL_PADDING = 1.2
-THIN, THICK = 0.4, 0.9  # line widths in points
+THIN, MEDIUM, THICK = 0.4, 0.7, 0.9  # line widths in points
 
 
 @dataclass(frozen=True)
@@ -31,6 +31,7 @@ class Theme:
     """Settings from data/theme.toml."""
 
     helmets: dict[str, dict[str, str]]
+    individual: dict[str, str]
     colors: dict[str, str]
     page: dict
     fonts: dict[str, str]
@@ -107,6 +108,15 @@ class RaceCard(ABC):
         self.line(x, y + height, x + width, y + height, strong=True)
         self.line(x, y, x, y + height, strong=True)
         self.line(x + width, y, x + width, y + height, strong=True)
+
+    def outline(self, x, y, width, height) -> None:
+        """A dark border that is thinner than that of a whole table."""
+        self.canvas.setStrokeColor(HexColor(self.theme.colors["strong_line"]))
+        self.canvas.setLineWidth(MEDIUM)
+        self.canvas.rect(
+            x * mm, (PAGE_HEIGHT - y - height) * mm, width * mm, height * mm,
+            stroke=1, fill=0,
+        )
 
     def image(self, path: Path, x, y, width, height) -> None:
         self.canvas.drawImage(

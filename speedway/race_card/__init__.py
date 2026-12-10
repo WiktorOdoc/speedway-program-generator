@@ -2,11 +2,15 @@
 import re
 
 from ..i18n import Translator
-from ..models import Heat, Match, TeamMatch
+from ..models import Heat, IndividualMatch, Match, TeamMatch
 from .base import RaceCard, Theme
+from .individual import IndividualRaceCard
 from .team import TeamRaceCard
 
-CARDS: dict[type[Match], type[RaceCard]] = {TeamMatch: TeamRaceCard}
+CARDS: dict[type[Match], type[RaceCard]] = {
+    TeamMatch: TeamRaceCard,
+    IndividualMatch: IndividualRaceCard,
+}
 
 
 def create_race_card(match: Match, heats: tuple[Heat, ...], t: Translator) -> bytes:

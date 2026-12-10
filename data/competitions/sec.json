@@ -1,0 +1,14 @@
+{
+  "name": { "pl": "Speedway Euro Championship (SEC)", "en": "Speedway Euro Championship (SEC)" },
+  "kind": "individual",
+  "riders": 18,
+  "race_order": "sec",
+  "sources": {
+    "speedwayeuro.com": {
+      "meetings": {
+        "pl": "https://pl.speedwayeuro.com/posts/articles",
+        "en": "https://speedwayeuro.com/posts/articles"
+      }
+    }
+  }
+}

@@ -7,8 +7,10 @@ from pathlib import Path
 
 @dataclass
 class Rider:
-    number: int
+    number: int  # place in the line-up, which decides the heats
     name: str = ""
+    racing_number: str = ""  # the rider's own number, in individual meetings
+    country: str = ""  # three-letter code
 
 
 @dataclass(frozen=True)
@@ -22,6 +24,9 @@ class Heat:
     number: int
     entries: tuple[HeatEntry, ...]
     nominated: bool = False  # riders are chosen during the match
+    total_after: bool = False  # a running total is written down after it
+    names: dict[str, str] = field(default_factory=dict)  # language code -> name
+    notes: dict[str, str] = field(default_factory=dict)  # who rides in it
 
 
 @dataclass
@@ -67,3 +72,17 @@ class TeamMatch(Match):
     @property
     def riders(self) -> list[Rider]:
         return self.home.riders + self.away.riders
+
+
+@dataclass
+class IndividualMatch(Match):
+    name: str = ""
+    entrants: list[Rider] = field(default_factory=list)
+
+    @property
+    def title(self) -> str:
+        return self.name
+
+    @property
+    def riders(self) -> list[Rider]:
+        return self.entrants

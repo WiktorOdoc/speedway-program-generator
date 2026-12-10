@@ -10,12 +10,12 @@ from ..models import Heat, Team, TeamMatch
 from .base import PAGE_HEIGHT, PAGE_WIDTH, RaceCard
 
 TEAM_GAP = 39  # between the team tables
-HEAT_GAP = 14  # between the heat tables
+HEAT_GAP = 18  # between the heat tables
 LOGO_SIZE = 15
 LOGO_SPACE = 2.5  # between a logo and its team's table
 FOOTER = 5
 TITLE_ROWS = 1.5  # height of the team name, in table rows
-SPACE_ROWS = 0.4  # between the team table and the heats
+SPACE_ROWS = 0.95  # between the team table and the heats
 
 # Column widths in mm. The column set to None takes the remaining width.
 RIDES = 6  # score columns before the nominated heats
