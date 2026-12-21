@@ -1,3 +1,5 @@
+<img alt="S" width=64 src="data/icon.ico" /> 
+
 # Speedway Program Generator
 
 **English** | [Polski](README.pl.md)

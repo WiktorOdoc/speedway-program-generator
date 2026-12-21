@@ -1,3 +1,5 @@
+<img alt="S" width=64 src="data/icon.ico" /> 
+
 # Generator programów żużlowych
 
 [English](README.md) | **Polski**

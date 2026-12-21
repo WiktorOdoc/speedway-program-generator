@@ -16,7 +16,7 @@ white  = { number = "#FFFFFF", row = "#FFFFFF" }
 # The SGP and SEC table. White helmets are a very light grey, so that the many
 # empty boxes can stay white and use no ink. Helmet boxes have a dark outline.
 background   = "#FFFFFF"
-white_helmet = "#F0F0F0"
+white_helmet = "#F9F9F9"
 
 [colors]
 header      = "#E4E4E4"   # table headings

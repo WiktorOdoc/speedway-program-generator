@@ -1,0 +1,126 @@
+"""Looks of the app: colours, fonts and the styles of the Tk widgets."""
+import ctypes
+import tkinter as tk
+from ctypes import wintypes
+from tkinter import font, ttk
+
+from PIL import Image, ImageDraw  # Pillow is installed along with ReportLab
+
+BLUE = "#1557C0"
+BLUE_DARK = "#0E3F8F"  # a button under the mouse
+BLUE_LIGHT = "#5B9BFF"  # details on black
+BLACK = "#14171C"
+FIELD_DARK = "#272D37"  # a drop-down list on the header
+WHITE = "#FFFFFF"
+PAGE = "#E9EEF5"  # behind the cards
+BORDER = "#C9D2E0"
+PALE_BLUE = "#E3ECFB"
+MUTED = "#5B6472"
+PLACEHOLDER = "#A9B4C6"  # the shield shown instead of a missing logo
+# The four helmet colours.
+RED, HELMET_BLUE, HELMET_WHITE, YELLOW = "#E53935", "#1E63D0", "#FFFFFF", "#FFD600"
+HELMETS = (RED, HELMET_BLUE, HELMET_WHITE, YELLOW)
+
+FONT = ("Segoe UI", 10)
+BOLD = ("Segoe UI Semibold", 10)
+HEADING = ("Segoe UI Semibold", 12)
+TITLE = ("Segoe UI", 17, "bold")
+
+
+def apply_style(root: tk.Tk) -> None:
+    """Widgets are on a white card unless their style says otherwise."""
+    for name in ("TkDefaultFont", "TkTextFont"):
+        font.nametofont(name, root=root).configure(family=FONT[0], size=FONT[1])
+    root.configure(background=PAGE)
+
+    style = ttk.Style(root)
+    style.theme_use("clam")  # unlike the Windows themes, it lets colours be changed
+    style.configure(".", background=WHITE, foreground=BLACK, font=FONT)
+
+    style.configure("Page.TFrame", background=PAGE)
+    style.configure(
+        "Card.TFrame", relief="solid", borderwidth=1,
+        bordercolor=BORDER, lightcolor=WHITE, darkcolor=WHITE,
+    )
+    style.configure("Field.TLabel", foreground=BLACK, font=BOLD)
+    style.configure("Link.TLabel", foreground=BLUE)
+    style.configure("Status.TLabel", background=PAGE, foreground=MUTED)
+    style.configure("Header.TLabel", background=BLACK, foreground=WHITE, font=BOLD)
+    style.configure("Title.Header.TLabel", font=TITLE)
+    style.configure("Number.TLabel", background=PALE_BLUE, foreground=BLUE_DARK, font=BOLD)
+
+    style.configure(
+        "TEntry", padding=(6, 3), fieldbackground=WHITE, bordercolor=BORDER,
+        lightcolor=WHITE, darkcolor=WHITE, insertcolor=BLACK,
+    )
+    style.map("TEntry", bordercolor=[("focus", BLUE)], lightcolor=[("focus", BLUE)])
+
+    _button(style, "Primary.TButton", BLUE, WHITE, BLUE_DARK, BLUE, (18, 5), BOLD)
+    _button(style, "Big.Primary.TButton", BLUE, WHITE, BLUE_DARK, BLUE, (44, 6), HEADING)
+    _button(style, "Secondary.TButton", WHITE, BLACK, PALE_BLUE, BLACK, (22, 6), HEADING)
+
+
+def _button(style, name, background, foreground, hover, border, padding, text_font) -> None:
+    style.configure(
+        name, background=background, foreground=foreground, padding=padding,
+        font=text_font, bordercolor=border, lightcolor=background,
+        darkcolor=background, focuscolor=foreground, anchor="center",
+    )
+    states = [("disabled", BORDER), ("pressed", hover), ("active", hover)]
+    style.map(
+        name, background=states, lightcolor=states, darkcolor=states,
+        bordercolor=[("disabled", BORDER)], foreground=[("disabled", WHITE)],
+    )
+
+
+def color_title_bar(window: int) -> None:
+    """Make the title bar black, to join it with the header.
+
+    `window` is a Windows handle. Windows 10 ignores the colours.
+    """
+    def colorref(color: str) -> int:  # Windows wants blue, green, red
+        return int(color[5:7] + color[3:5] + color[1:3], 16)
+
+    attributes = (
+        (20, 1),  # dark mode, for light window buttons
+        (35, colorref(BLACK)),  # background
+        (36, colorref(WHITE)),  # text
+    )
+    for attribute, value in attributes:
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(
+            wintypes.HWND(window), attribute, ctypes.byref(wintypes.DWORD(value)), 4
+        )
+
+
+def empty_shield(size: int) -> Image.Image:
+    """The outline of a club crest, for a team without a logo."""
+    scale = 4  # drawn larger and then shrunk, for smooth edges
+    image = Image.new("RGBA", (64 * scale, 64 * scale))
+    draw = ImageDraw.Draw(image)
+
+    def shield(inset: int) -> list[tuple[float, float]]:
+        """A flat top, straight sides and curves that meet in a point."""
+        left, right, top, waist, tip = 9 + inset, 55 - inset, 4 + inset, 28, 61 - inset * 1.4
+        side = [
+            (
+                (1 - t) ** 2 * right + 2 * (1 - t) * t * right + t**2 * 32,
+                (1 - t) ** 2 * waist + 2 * (1 - t) * t * (tip - 13) + t**2 * tip,
+            )
+            for t in (step / 20 for step in range(21))
+        ]
+        mirrored = [(64 - x, y) for x, y in reversed(side)]
+        return [(x * scale, y * scale) for x, y in [(left, top), (right, top), *side, *mirrored]]
+
+    for inset, width in ((0, 3), (6, 1.5)):  # the rim and a line inside it
+        outline = shield(inset)
+        draw.line(outline + outline[:2], fill=PLACEHOLDER, width=round(width * scale), joint="curve")
+    return image.resize((size, size), Image.LANCZOS)
+
+
+def helmet_stripe(parent, height: int = 5) -> tk.Frame:
+    """A band of the four helmet colours."""
+    stripe = tk.Frame(parent, height=height)
+    for column, color in enumerate(HELMETS):
+        stripe.columnconfigure(column, weight=1, uniform="stripe")
+        tk.Frame(stripe, height=height, background=color).grid(row=0, column=column, sticky="ew")
+    return stripe

@@ -49,6 +49,12 @@ class TeamCompetition(Competition):
 class IndividualCompetition(Competition):
     rider_count: int  # including reserves
 
+    @property
+    def reserves(self) -> set[int]:
+        """Rider numbers that no heat in the race order includes."""
+        riding = {entry.number for heat in self.heats for entry in heat.entries}
+        return set(range(1, self.rider_count + 1)) - riding
+
     def empty_match(self) -> IndividualMatch:
         numbers = range(1, self.rider_count + 1)
         return IndividualMatch(entrants=[Rider(number) for number in numbers])
