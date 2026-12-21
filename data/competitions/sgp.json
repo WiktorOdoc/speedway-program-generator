@@ -5,10 +5,12 @@
   "race_order": "sgp",
   "sources": {
     "fimspeedway.com": {
-      "code": "sgp",
+      "codes": { "sgp": "Speedway Grand Prix" },
       "meetings": {
-        "pl": "https://fimspeedway.com/sgp/calendar",
-        "en": "https://fimspeedway.com/sgp/calendar"
+        "fimspeedway.com": {
+          "pl": "https://fimspeedway.com/sgp/calendar",
+          "en": "https://fimspeedway.com/sgp/calendar"
+        }
       }
     }
   }

@@ -1,5 +1,5 @@
 {
-  "name": { "pl": "PGE Ekstraliga", "en": "PGE Ekstraliga" },
+  "name": { "pl": "PGE Ekstraliga / Metalkas 2. Ekstraliga", "en": "PGE Ekstraliga / Metalkas 2. Ekstraliga" },
   "kind": "team",
   "default": true,
   "home_numbers": [9, 10, 11, 12, 13, 14, 15, 16],
@@ -7,10 +7,16 @@
   "race_order": "ekstraliga",
   "sources": {
     "ekstraliga.pl": {
-      "code": "PGEE",
+      "codes": { "PGEE": "PGE Ekstraliga", "M2E": "Metalkas 2. Ekstraliga" },
       "meetings": {
-        "pl": "https://ekstraliga.pl/se/terminarz-i-wyniki/pgee/{year}",
-        "en": "https://ekstraliga.pl/en/se/fixtures-and-results/pgee/{year}"
+        "PGE Ekstraliga": {
+          "pl": "https://ekstraliga.pl/se/terminarz-i-wyniki/pgee/{year}",
+          "en": "https://ekstraliga.pl/en/se/fixtures-and-results/pgee/{year}"
+        },
+        "Metalkas 2. Ekstraliga": {
+          "pl": "https://ekstraliga.pl/se/terminarz-i-wyniki/m2e/{year}",
+          "en": "https://ekstraliga.pl/en/se/fixtures-and-results/m2e/{year}"
+        }
       }
     }
   }

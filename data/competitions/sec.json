@@ -6,8 +6,10 @@
   "sources": {
     "speedwayeuro.com": {
       "meetings": {
-        "pl": "https://pl.speedwayeuro.com/posts/articles",
-        "en": "https://speedwayeuro.com/posts/articles"
+        "speedwayeuro.com": {
+          "pl": "https://pl.speedwayeuro.com/posts/articles",
+          "en": "https://speedwayeuro.com/posts/articles"
+        }
       }
     }
   }

@@ -10,7 +10,7 @@ class Rider:
     number: int  # place in the line-up, which decides the heats
     name: str = ""
     racing_number: str = ""  # the rider's own number, in individual meetings
-    country: str = ""  # three-letter code
+    country: str = ""  # three-letter code, of the club in some competitions
 
 
 @dataclass(frozen=True)
@@ -33,6 +33,7 @@ class Heat:
 class Team:
     name: str = ""
     coach: str = ""
+    manager: str = ""
     riders: list[Rider] = field(default_factory=list)
     logo: Path | None = None
 
@@ -62,6 +63,7 @@ class Match(ABC):
 
 @dataclass
 class TeamMatch(Match):
+    league: str = ""
     home: Team = field(default_factory=Team)
     away: Team = field(default_factory=Team)
 
@@ -78,6 +80,7 @@ class TeamMatch(Match):
 class IndividualMatch(Match):
     name: str = ""
     entrants: list[Rider] = field(default_factory=list)
+    shows_clubs: bool = False  # whether `country` holds clubs
 
     @property
     def title(self) -> str:

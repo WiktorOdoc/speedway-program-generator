@@ -9,9 +9,9 @@ from itertools import accumulate
 from ..models import Heat, Team, TeamMatch
 from .base import PAGE_HEIGHT, PAGE_WIDTH, RaceCard
 
-TEAM_GAP = 39  # between the team tables
+TEAM_GAP = 36  # between the team tables
 HEAT_GAP = 18  # between the heat tables
-LOGO_SIZE = 15
+LOGO_SIZE = 13.5
 LOGO_SPACE = 2.5  # between a logo and its team's table
 FOOTER = 5
 TITLE_ROWS = 1.5  # height of the team name, in table rows
@@ -19,7 +19,7 @@ SPACE_ROWS = 0.95  # between the team table and the heats
 
 # Column widths in mm. The column set to None takes the remaining width.
 RIDES = 6  # score columns before the nominated heats
-SCORE_WIDTH = 6.5
+SCORE_WIDTH = 6.2
 TOTAL_WIDTH = 11
 HEAT_COLUMNS = {
     "heat": 11, "number": 8, "rider": None, "replacement": 38,
@@ -134,19 +134,22 @@ class TeamRaceCard(RaceCard):
         for column_x, _ in list(columns.values())[1:]:
             self.line(column_x, table_top, column_x, y)
 
-        # Last row: the coach, and the team's total under the final totals.
+        # Last row: coach and manager, and the team's total under the final totals.
         total_x, total_width = columns["final_total"]
-        label_x = columns["ride 4"][0]
-        self.text(
-            x, y, label_x - x, row,
-            team.coach and f"{self.t('coach')}: {team.coach}", size=8,
-        )
-        self.text(
-            label_x, y, total_x - label_x, row,
-            self.t("card_team_total"), size=7, align="center",
-        )
+        staff = [
+            f" {self.t(key)}: {name}"
+            for key, name in (("coach", team.coach), ("manager", team.manager))
+            if name
+        ]
+        # With both, the line between them continues the one before the third ride.
+        edges = [x, total_x]
+        if len(staff) == 2:
+            edges.insert(1, columns["ride 3"][0])
+            self.line(edges[1], y, edges[1], y + row)
+        for text, left, right in zip(staff, edges, edges[1:]):
+            self.text(left, y, right - left, row, text, size=8)
         self.fill(total_x, y, total_width, row, self.theme.colors["total"])
-        for line_x in (label_x, total_x, total_x + total_width):
+        for line_x in (total_x, total_x + total_width):
             self.line(line_x, y, line_x, y + row)
         self.line(x, y, x + self.team_width, y, strong=True)
         self.line(x, table_top, x + self.team_width, table_top, strong=True)
@@ -155,6 +158,7 @@ class TeamRaceCard(RaceCard):
     def _draw_centre(self, x: float, y: float, height: float) -> None:
         match = self.match
         lines = [
+            (match.league, 8),
             (match.round and f"{self.t('round')} {match.round}", 9),
             (match.date and match.date.strftime("%d.%m.%Y"), 10),
             (match.date and match.date.strftime("%H:%M"), 10),
@@ -168,9 +172,10 @@ class TeamRaceCard(RaceCard):
         logo_height = LOGO_SIZE + 4 if self.theme.page["show_logos"] else 0
         y += (height - logo_height - text_height) / 2
         if self.theme.page["show_logos"]:
+            opacity = self.theme.page["logo_opacity"]
             for logo, logo_x in logos:
                 if logo and logo.exists():
-                    self.image(logo, logo_x, y, LOGO_SIZE, LOGO_SIZE)
+                    self.image(logo, logo_x, y, LOGO_SIZE, LOGO_SIZE, opacity=opacity)
         for index, (text, size) in enumerate(lines):
             self.text(
                 x, y + logo_height + index * line_height, TEAM_GAP, line_height,

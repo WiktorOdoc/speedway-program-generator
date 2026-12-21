@@ -8,7 +8,7 @@ from tkinter import filedialog, font, messagebox, ttk
 from PIL import Image, ImageTk  # Pillow is installed along with ReportLab
 
 from . import DATA_DIR, style
-from .competitions import Competition, IndividualCompetition, load_competitions
+from .competitions import Competition, IndividualCompetition, TeamCompetition, load_competitions
 from .dropdown import Dropdown
 from .errors import AppError
 from .i18n import Translator
@@ -24,14 +24,17 @@ HEADER_ICON_SIZE = 48
 DATE_FORMAT = "%d.%m.%Y %H:%M"
 
 
-def add_field(parent, row: int, label: str, value: str) -> tk.StringVar:
+def add_field(
+    parent, row: int, label: str, value: str,
+    *, column: int = 0, span: int = 1, width: int = 36,
+) -> tk.StringVar:
     """Add a text box with its label to the left and return its variable."""
     variable = tk.StringVar(parent, value)
     ttk.Label(parent, text=label, style="Field.TLabel").grid(
-        row=row, column=0, sticky="e", padx=(0, 8)
+        row=row, column=column, sticky="e", padx=(8 if column else 0, 8)
     )
-    ttk.Entry(parent, textvariable=variable, width=36).grid(
-        row=row, column=1, sticky="ew", pady=1
+    ttk.Entry(parent, textvariable=variable, width=width).grid(
+        row=row, column=column + 1, columnspan=span, sticky="ew", pady=1
     )
     return variable
 
@@ -73,16 +76,18 @@ class TeamEditor(ttk.Frame):
             self.riders.append(variable)
 
     def _add_top(self, parent, t: Translator) -> None:
-        """The logo, with the team's name and coach beside it."""
+        """The logo, with the team's name, coach and manager beside it."""
         top = ttk.Frame(parent)
         top.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 6))
         top.columnconfigure(1, weight=1)
         self._add_logo(top)
         fields = ttk.Frame(top)
         fields.grid(row=0, column=1, sticky="ew")
-        fields.columnconfigure(1, weight=1)
-        self.name = add_field(fields, 0, t("team_name"), self.team.name)
-        self.coach = add_field(fields, 1, t("coach"), self.team.coach)
+        fields.columnconfigure((1, 3), weight=1)
+        self.name = add_field(fields, 0, t("team_name"), self.team.name, span=3)
+        # Side by side, so that the window does not get taller.
+        self.coach = add_field(fields, 1, t("coach"), self.team.coach, width=19)
+        self.manager = add_field(fields, 1, t("manager"), self.team.manager, column=2, width=19)
 
     def _add_heading(self, title: str, color: str, helmets: tuple[str, str]) -> None:
         heading = tk.Frame(self, background=color)
@@ -118,6 +123,7 @@ class TeamEditor(ttk.Frame):
     def save(self) -> None:
         self.team.name = self.name.get().strip()
         self.team.coach = self.coach.get().strip()
+        self.team.manager = self.manager.get().strip()
         for rider, variable in zip(self.team.riders, self.riders):
             rider.name = variable.get().strip()
 
@@ -166,6 +172,7 @@ class TeamMatchEditor(MatchEditor):
         t: Translator, date_text: str | None,
     ):
         super().__init__(parent, match, competition, t, date_text)
+        self.league = add_stacked_field(self.details, 0, 0, t("league"), match.league, width=22)
         teams = ttk.Frame(self, style="Page.TFrame")
         teams.pack(fill="both", expand=True)
         teams.columnconfigure((0, 1), weight=1, uniform="team")
@@ -182,6 +189,7 @@ class TeamMatchEditor(MatchEditor):
 
     def save_texts(self) -> None:
         super().save_texts()
+        self.match.league = self.league.get().strip()
         for editor in self.teams:
             editor.save()
 
@@ -204,7 +212,9 @@ class IndividualMatchEditor(MatchEditor):
         main = [rider for rider in match.entrants if rider.number not in competition.reserves]
         reserves = [rider for rider in match.entrants if rider.number in competition.reserves]
         split = len(match.entrants) // 2 + 1  # one more on the left, which has one card
-        headings = (t("card_rider"), t("racing_number"), t("country"))
+        headings = (
+            t("card_rider"), t("racing_number"), t("club" if match.shows_clubs else "country")
+        )
         columns = []
         for side in range(2):
             table.columnconfigure(side, weight=1, uniform="side")
@@ -259,6 +269,9 @@ class App(tk.Tk):
         self.competition = self.competitions[0]
         self.match: Match = self.competition.empty_match()
         self.url = tk.StringVar(self)
+        # What was on screen for the other match types, until the app is closed:
+        # competition id -> (match, date as typed, link).
+        self._kept: dict[str, tuple[Match, str, str]] = {}
         self.status = tk.StringVar(self)
         self._executor = ThreadPoolExecutor(max_workers=1)
         with Image.open(ICON) as icon:
@@ -322,6 +335,7 @@ class App(tk.Tk):
             index=self.competitions.index(self.competition),
             command=self._change_competition,
             width=30,
+            headings=self._competition_headings(),
         )
         self.type_box.pack(side="left")
 
@@ -359,6 +373,16 @@ class App(tk.Tk):
         self.sites_area.grid(row=1, column=1, columnspan=2, sticky="w", pady=(3, 0))
         self._show_sites()
 
+    def _competition_headings(self) -> dict[int, str]:
+        """Position of the first competition of each kind -> name of the kind."""
+        headings = {}
+        for index, competition in enumerate(self.competitions):
+            team = isinstance(competition, TeamCompetition)
+            text = self.t("team_matches" if team else "individual_matches")
+            if text not in headings.values():
+                headings[index] = text
+        return headings
+
     def _show_sites(self) -> None:
         """Links to the pages where the user can find the meetings."""
         for child in self.sites_area.winfo_children():
@@ -366,14 +390,18 @@ class App(tk.Tk):
         ttk.Label(
             self.sites_area, text=self.t("supported_sites"), style="Field.TLabel"
         ).pack(side="left")
-        for scraper in scrapers_for(self.competition):
-            url = self.competition.sources[scraper.site].meetings_url(self.t.language)
+        links = [
+            link
+            for scraper in scrapers_for(self.competition)
+            for link in self.competition.sources[scraper.site].meetings_links(self.t.language)
+        ]
+        for text, url in links:
             link = ttk.Label(
-                self.sites_area, text=scraper.site,
+                self.sites_area, text=text,
                 style="Link.TLabel", cursor="hand2", font=self.link_font,
             )
             link.bind("<Button-1>", lambda _event, url=url: webbrowser.open(url))
-            link.pack(side="left", padx=(6, 0))
+            link.pack(side="left", padx=(6, 6))
 
     def _show_match(self, date_text: str | None = None) -> None:
         if self.editor:
@@ -393,11 +421,16 @@ class App(tk.Tk):
 
     def _change_competition(self) -> None:
         chosen = self.competitions[self.type_box.current()]
-        if chosen is not self.competition:
-            self.competition = chosen
-            self.url.set("")
-            self._show_sites()
-            self.clear()
+        if chosen is self.competition:
+            return
+        self.editor.save_texts()
+        self._kept[self.competition.id] = (self.match, self.editor.date.get(), self.url.get())
+        self.competition = chosen
+        self.match, date_text, url = self._kept.get(chosen.id) or (chosen.empty_match(), None, "")
+        self.url.set(url)
+        self.status.set("")
+        self._show_sites()
+        self._show_match(date_text)
 
     def clear(self) -> None:
         self.match = self.competition.empty_match()

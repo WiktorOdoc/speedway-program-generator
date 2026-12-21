@@ -17,6 +17,7 @@ def page(code="PGEE", **changes):
     """A page with the same embedded data structure as ekstraliga.pl."""
     match = {
         "season": 2026,
+        "match_type_id": 1,
         "datetime_schedule": 1788706800000,
         "round": 15,
         "match_type": {"shortname": {"pl": code}, "name": {"pl": code}},
@@ -49,15 +50,24 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(match.date, datetime(2026, 9, 6, 17, 0))
         self.assertEqual(match.stadium, "Stadion im. Alfreda Smoczyka, Leszno")
         self.assertEqual((match.home.name, match.away.name), ("Unia", "Sparta"))
-        self.assertEqual((match.home.coach, match.away.coach), ("Rafał Okoniewski", "Jakub Król"))
+        self.assertEqual((match.home.coach, match.home.manager), ("Rafał Okoniewski", ""))
+        self.assertEqual((match.away.coach, match.away.manager), ("", "Jakub Król"))
         self.assertEqual([r.number for r in match.home.riders], list(range(9, 17)))
         self.assertEqual(match.home.riders[1].name, "Janusz Kołodziej")
         self.assertEqual(match.home.riders[7].name, "")
         self.assertEqual(match.away.riders[0].name, "Daniel Bewley")
         self.assertEqual(
-            [url.rsplit("/", 1)[1] for url in logo_urls],
-            ["6_2026_128x128.png", "3_2026_128x128.png"],
+            [[url.rsplit("/", 1)[1] for url in urls] for urls in logo_urls],
+            [
+                ["6_2026_1_128x128.png", "6_2026_128x128.png"],
+                ["3_2026_1_128x128.png", "3_2026_128x128.png"],
+            ],
         )
+
+    def test_second_league(self):
+        match, _ = self.parse(page(code="M2E"))
+        self.assertEqual(match.home.name, "Unia")
+        self.assertEqual(match.league, "Metalkas 2. Ekstraliga")
 
     def test_lineups_not_announced(self):
         for lineups in ([], None):
@@ -67,7 +77,7 @@ class ParseTest(unittest.TestCase):
 
     def test_errors(self):
         cases = {
-            "error_wrong_competition": page(code="M2E"),
+            "error_wrong_competition": page(code="DMPJ"),
             "error_page_format": "<html></html>",
         }
         for key, html in cases.items():
@@ -95,6 +105,8 @@ class LinkTest(unittest.TestCase):
         for url in (
             "https://ekstraliga.pl/en/se/match/7735",
             "https://ekstraliga.pl/se/mecz/7735",
+            "https://ekstraliga.pl/2se/mecz/6636",
+            "https://ekstraliga.pl/en/2se/match/6636",
             " www.ekstraliga.pl/se/mecz/7735/?a=1#b ",
         ):
             with self.subTest(url):

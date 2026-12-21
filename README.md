@@ -6,7 +6,7 @@
 
 A Windows app that makes printable speedway race cards in Polish or English. Paste a link to a meeting, check the lineup, and save a one-page A4 landscape PDF to fill in by hand.
 
-Supports PGE Ekstraliga, Speedway Grand Prix (SGP) and Speedway Euro Championship (SEC).
+Supports PGE Ekstraliga, Metalkas 2. Ekstraliga, Speedway Grand Prix (SGP), Speedway Euro Championship (SEC) and the Polish Individual Championship (IMP).
 
 ## Setup
 
@@ -16,7 +16,7 @@ You need Python 3.11 or newer and ReportLab:
 python -m pip install reportlab
 ```
 
-Then double-click `run.bat`.
+Then double-click `RUN.bat`.
 
 For a desktop shortcut with an icon, double-click `create_shortcut.bat`.
 
@@ -30,18 +30,19 @@ The app opens in Polish. To switch to English, use the **Język** list. The race
 
 | Match type | Example link | What is loaded |
 | --- | --- | --- |
-| PGE Ekstraliga | https://ekstraliga.pl/se/mecz/6972 | Teams, logos, coaches, riders, round, stadium, date |
+| PGE / Metalkas 2. Ekstraliga | https://ekstraliga.pl/se/mecz/6972 | Teams, logos, coaches, managers, riders, round, stadium, date |
 | SGP | https://fimspeedway.com/rounds/2026-dewalt-fim-speedway-gp-of-poland-torun | Event name, riders with numbers and countries, round, stadium, date |
 | SEC | https://pl.speedwayeuro.com/posts/lista-startowa-na-pardubice/2271 | Riders with numbers and countries |
+| IMP | https://speedwayimp.pl/posts/lista-startowa-na-3-final-imp-w-ostrowie-wielkopolskim/214 | Riders with numbers |
 
 - Ekstraliga and SGP riders load only once the lineup is published.
-- SEC links must lead to the post with the start list. Type in the event name, round, stadium and date yourself.
+- SEC and IMP links must lead to the post with the start list. Type in the event name, round, stadium and date yourself.
 
 ## Customisation
 
 | File | What you can change |
 | --- | --- |
-| `data/theme.toml` | Colours, page margin, fonts, team logos on or off |
+| `data/theme.toml` | Colours, page margin, fonts, team logos on or off and how faint they are |
 | `data/name_swaps.txt` | How riders' names are written, for example `Artem Laguta -> Artiom Łaguta` |
 | `data/race_orders/` | Who rides in which heat, and in which helmet colour |
 | `data/competitions/` | Match types, their rider numbers and supported sites |

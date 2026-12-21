@@ -32,6 +32,7 @@ strong_line = "#404040"   # table borders and lines between heats
 [page]
 margin_mm = 8
 show_logos = true
+logo_opacity = 0.8    # 1 is solid; lower is fainter and uses less ink
 
 [fonts]
 # Files from C:\Windows\Fonts

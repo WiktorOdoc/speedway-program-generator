@@ -15,11 +15,13 @@ from ..models import Team, TeamMatch
 from ..timezone import central_european_time
 from .base import LineupScraper, download, split_url
 
-MATCH_PATH = re.compile(r"^/(?:en/)?se/(?:match|mecz)/(\d+)/?$")
+# "2se" is the 2. Ekstraliga's side of the site. Both have the matches of both.
+MATCH_PATH = re.compile(r"^/(?:en/)?2?se/(?:match|mecz)/(\d+)/?$")
 DATA_CHUNK = re.compile(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)', re.DOTALL)
 DATA_KEY = '"data":'
 # Not the "_alt_" logos: those have white lettering, for dark backgrounds.
-LOGO_URL = "https://media.speedwayekstraliga.pl/teams/{team_id}_{season}_128x128.png"
+# Leagues below the top one add their number to the season.
+LOGO_URL = "https://media.speedwayekstraliga.pl/teams/{team_id}_{season}{league}_128x128.png"
 
 
 def city_of(team_name: str) -> str:
@@ -39,12 +41,14 @@ class EkstraligaScraper(LineupScraper):
     def fetch(self, url: str, competition: Competition) -> TeamMatch:
         page = download(f"https://ekstraliga.pl/se/mecz/{self._match_id(url)}")
         match, logo_urls = self.parse(page.decode("utf-8"), competition)
-        for team, logo_url in zip((match.home, match.away), logo_urls):
-            team.logo = self._fetch_logo(city_of(team.name), logo_url)
+        for team, urls in zip((match.home, match.away), logo_urls):
+            team.logo = self._fetch_logo(city_of(team.name), urls)
         return match
 
-    def parse(self, page: str, competition: Competition) -> tuple[TeamMatch, list[str]]:
-        """Returns the match, and the home and away logo addresses."""
+    def parse(
+        self, page: str, competition: Competition
+    ) -> tuple[TeamMatch, list[list[str]]]:
+        """Returns the match, and the addresses to try for the home and away logos."""
         try:
             return self._build_match(self._page_data(page), competition)
         except (LookupError, TypeError, ValueError, AttributeError) as error:
@@ -63,12 +67,12 @@ class EkstraligaScraper(LineupScraper):
 
     def _build_match(
         self, data: dict, competition: Competition
-    ) -> tuple[TeamMatch, list[str]]:
+    ) -> tuple[TeamMatch, list[list[str]]]:
         info = data["match"]
         code = info["match_type"]["shortname"]["pl"]
         if (
             not isinstance(competition, TeamCompetition)
-            or code != competition.sources[self.site].code
+            or code not in competition.sources[self.site].codes
         ):
             raise AppError(
                 "error_wrong_competition",
@@ -77,6 +81,7 @@ class EkstraligaScraper(LineupScraper):
             )
 
         match = competition.empty_match()
+        match.league = competition.sources[self.site].codes[code]
         if info["datetime_schedule"]:
             match.date = central_european_time(info["datetime_schedule"] / 1000)
         if info["track"]:
@@ -96,8 +101,12 @@ class EkstraligaScraper(LineupScraper):
         for rider in match.riders:
             rider.name = names.get(rider.number, "")
 
+        leagues = [f"_{info['match_type_id']}", ""]
         logo_urls = [
-            LOGO_URL.format(team_id=team["team_id"], season=info["season"])
+            [
+                LOGO_URL.format(team_id=team["team_id"], season=info["season"], league=league)
+                for league in leagues
+            ]
             for team in (home, away)
         ]
         return match, logo_urls
@@ -105,23 +114,26 @@ class EkstraligaScraper(LineupScraper):
     @staticmethod
     def _fill_team(team: Team, source: dict) -> None:
         team.name = source["team_title"] or ""
-        team.coach = source["coach"] or source["manager"] or ""
+        team.coach = source["coach"] or ""
+        team.manager = source["manager"] or ""
 
     @staticmethod
-    def _fetch_logo(city: str, url: str) -> Path | None:
+    def _fetch_logo(city: str, urls: list[str]) -> Path | None:
         """Download each team's logo once. A missing one must not block the lineup.
 
         Files are named after the city, as the rest of the name has sponsors in it.
         """
         file_name = re.sub(r'[<>:"/\\|?*]', "_", city)
         path = LOGO_DIR / f"{file_name}.png"
-        if not path.exists():
+        if path.exists():
+            return path
+        for url in urls:
             try:
                 content = download(url)
             except AppError:
-                return None
-            if not content.startswith(b"\x89PNG"):
-                return None
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(content)
-        return path
+                continue
+            if content.startswith(b"\x89PNG"):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+                return path
+        return None

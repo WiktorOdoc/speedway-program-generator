@@ -1,0 +1,17 @@
+{
+  "name": { "pl": "Indywidualne Mistrzostwa Polski (IMP)", "en": "Polish Individual Championship (IMP)" },
+  "kind": "individual",
+  "riders": 18,
+  "shows_clubs": true,
+  "race_order": "sec",
+  "sources": {
+    "speedwayimp.pl": {
+      "meetings": {
+        "speedwayimp.pl": {
+          "pl": "https://speedwayimp.pl/posts/articles",
+          "en": "https://speedwayimp.pl/posts/articles"
+        }
+      }
+    }
+  }
+}

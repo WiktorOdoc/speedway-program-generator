@@ -70,7 +70,7 @@ class IndividualRaceCard(RaceCard):
 
         headings = {
             "number": t("card_position"), "name": t("card_rider"),
-            "racing_number": t("card_racing_number"), "country": t("card_country"),
+            "racing_number": t("card_racing_number"), "country": t("card_club" if self.match.shows_clubs else "card_country"),
         }
         parts = [(kind, headings[kind], size) for kind, size in RIDER_COLUMNS.items()]
         for heat in self.heats:

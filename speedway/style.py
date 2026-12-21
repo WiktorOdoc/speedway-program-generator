@@ -23,6 +23,7 @@ HELMETS = (RED, HELMET_BLUE, HELMET_WHITE, YELLOW)
 
 FONT = ("Segoe UI", 10)
 BOLD = ("Segoe UI Semibold", 10)
+SMALL_BOLD = ("Segoe UI Semibold", 8)
 HEADING = ("Segoe UI Semibold", 12)
 TITLE = ("Segoe UI", 17, "bold")
 

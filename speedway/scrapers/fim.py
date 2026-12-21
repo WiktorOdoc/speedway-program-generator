@@ -42,7 +42,7 @@ class FimScraper(LineupScraper):
         championships = {item["slug"]: item["title"] for item in info["championships"]}
         if (
             not isinstance(competition, IndividualCompetition)
-            or competition.sources[self.site].code not in championships
+            or not championships.keys() & set(competition.sources[self.site].codes)
         ):
             raise AppError(
                 "error_wrong_competition",

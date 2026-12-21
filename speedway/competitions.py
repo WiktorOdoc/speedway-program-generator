@@ -2,7 +2,7 @@
 import json
 import tomllib
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
@@ -14,11 +14,17 @@ from .models import Heat, HeatEntry, IndividualMatch, Match, Rider, Team, TeamMa
 class Source:
     """How one website covers a competition."""
 
-    meetings: dict[str, str]  # language code -> page that lists the meetings
-    code: str = ""  # the site's own code for the competition
+    # Text of a link -> language code -> page that lists the meetings.
+    meetings: dict[str, dict[str, str]]
+    # The site's own codes for the competitions -> their names.
+    codes: dict[str, str] = field(default_factory=dict)
 
-    def meetings_url(self, language: str) -> str:
-        return self.meetings[language].format(year=date.today().year)
+    def meetings_links(self, language: str) -> list[tuple[str, str]]:
+        """Text and address of each link."""
+        year = date.today().year
+        return [
+            (text, urls[language].format(year=year)) for text, urls in self.meetings.items()
+        ]
 
 
 @dataclass(frozen=True)
@@ -48,6 +54,7 @@ class TeamCompetition(Competition):
 @dataclass(frozen=True)
 class IndividualCompetition(Competition):
     rider_count: int  # including reserves
+    shows_clubs: bool = False  # instead of countries
 
     @property
     def reserves(self) -> set[int]:
@@ -57,7 +64,9 @@ class IndividualCompetition(Competition):
 
     def empty_match(self) -> IndividualMatch:
         numbers = range(1, self.rider_count + 1)
-        return IndividualMatch(entrants=[Rider(number) for number in numbers])
+        return IndividualMatch(
+            entrants=[Rider(number) for number in numbers], shows_clubs=self.shows_clubs
+        )
 
 
 def load_race_order(name: str) -> tuple[Heat, ...]:
@@ -108,11 +117,17 @@ def _load(path: Path) -> Competition:
             away_numbers=data["away_numbers"],
         )
     if data["kind"] == "individual":
-        return IndividualCompetition(**common, rider_count=data["riders"])
+        return IndividualCompetition(
+            **common,
+            rider_count=data["riders"],
+            shows_clubs=data.get("shows_clubs", False),
+        )
     raise ValueError(f"{path.name}: unknown kind {data['kind']!r}")
 
 
 def load_competitions() -> list[Competition]:
-    """All competitions, the default one first."""
+    """All competitions: team ones first, and the default first of its kind."""
     found = [_load(path) for path in sorted((DATA_DIR / "competitions").glob("*.json"))]
-    return sorted(found, key=lambda competition: not competition.is_default)
+    return sorted(
+        found, key=lambda c: (not isinstance(c, TeamCompetition), not c.is_default)
+    )

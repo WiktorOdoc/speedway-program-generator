@@ -6,12 +6,14 @@ from ..errors import AppError
 from .base import LineupScraper
 from .ekstraliga import EkstraligaScraper
 from .fim import FimScraper
+from .imp import ImpScraper
 from .sec import SecScraper
 
 SCRAPERS: list[LineupScraper] = [
     EkstraligaScraper(),
     FimScraper(),
     SecScraper(),
+    ImpScraper(),
 ]
 
 

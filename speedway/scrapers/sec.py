@@ -16,13 +16,10 @@ from ..errors import AppError
 from ..models import IndividualMatch, Rider
 from .base import LineupScraper, download, split_url
 
-HOSTS = ("speedwayeuro.com", "pl.speedwayeuro.com")
 POST_PATH = re.compile(r"^/posts/[^/]+/\d+/?$")
-# The Polish page is more complete than the English one.
-PLAYERS_URL = "https://pl.speedwayeuro.com/players"
 PUBLISHED = re.compile(r"\b\d{2}\.\d{2}\.(20\d{2}), \d{2}:\d{2}")
-SEASON_LINK = r'href="(https://pl\.speedwayeuro\.com/players/\d+)"[^>]*>\s*{season}\s*<'
-RIDER_LINE = re.compile(r"^(\d{1,2})\.\s*([^\W\d_][^(]*?)\s*(?:\(([^)]+)\).*)?$")
+SEASON_LINK = r'href="({players_url}/\d+)"[^>]*>\s*{season}\s*<'
+RIDER_LINE = re.compile(r"^(\d{1,2})\.\s*([^\W\d_][^(]*?)\s*(?:\(([^)]*)\)?.*)?$")  # ")" may be missing
 PLAYER_FIRST_NAME = re.compile(r's-14">\s*([^<]+?)\s*<')
 PLAYER_SURNAME = re.compile(r's-18">\s*([^<]+?)\s*<')
 PLAYER_NUMBER = re.compile(r'rounded-circle[^>]*>\s*(\d+)\s*<')
@@ -83,18 +80,22 @@ def assign_numbers(riders: list[Rider], numbers: dict[str, str]) -> None:
         missing[0].racing_number = WILD_CARD_NUMBER
 
 
-def season_url(players_page: str, season: str) -> str | None:
-    found = re.search(SEASON_LINK.format(season=season), players_page)
+def season_url(players_page: str, players_url: str, season: str) -> str | None:
+    link = SEASON_LINK.format(players_url=re.escape(players_url), season=season)
+    found = re.search(link, players_page)
     return found[1] if found else None
 
 
 class SecScraper(LineupScraper):
     site = "speedwayeuro.com"
     riders_only = True
+    hosts = ("speedwayeuro.com", "pl.speedwayeuro.com")
+    # The Polish page is more complete than the English one.
+    players_url = "https://pl.speedwayeuro.com/players"
 
     def accepts(self, url: str) -> bool:
         host, path = split_url(url)
-        return host in HOSTS and bool(POST_PATH.match(path))
+        return host in self.hosts and bool(POST_PATH.match(path))
 
     def fetch(self, url: str, competition: Competition) -> IndividualMatch:
         host, path = split_url(url)
@@ -107,12 +108,11 @@ class SecScraper(LineupScraper):
         assign_numbers(match.entrants, numbers)
         return match
 
-    @staticmethod
-    def _fetch_numbers(post: str) -> dict[str, str]:
+    def _fetch_numbers(self, post: str) -> dict[str, str]:
         """Numbers from the season in which the post was published."""
-        players = download(PLAYERS_URL).decode("utf-8")
+        players = download(self.players_url).decode("utf-8")
         published = PUBLISHED.search(post)
-        url = season_url(players, published[1]) if published else None
+        url = season_url(players, self.players_url, published[1]) if published else None
         if url:
             players = download(url).decode("utf-8")
         return parse_numbers(players)

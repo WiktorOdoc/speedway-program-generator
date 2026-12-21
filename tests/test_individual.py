@@ -8,6 +8,7 @@ from speedway.errors import AppError
 from speedway.i18n import Translator
 from speedway.scrapers import scraper_for
 from speedway.scrapers.fim import FimScraper
+from speedway.scrapers.imp import ImpScraper, club_code
 from speedway.scrapers.sec import (
     SecScraper,
     assign_numbers,
@@ -17,7 +18,7 @@ from speedway.scrapers.sec import (
 )
 
 COMPETITIONS = {c.id: c for c in load_competitions()}
-EKSTRALIGA, SGP, SEC = (COMPETITIONS[key] for key in ("ekstraliga", "sgp", "sec"))
+EKSTRALIGA, SGP, SEC, IMP = (COMPETITIONS[key] for key in ("ekstraliga", "sgp", "sec", "imp"))
 
 # The gates of riders 1-16 in their five rides, as published for 2027.
 SGP_GATES = (
@@ -147,8 +148,38 @@ class SecTest(unittest.TestCase):
     def test_season(self):
         page = '<a class="x" href="https://pl.speedwayeuro.com/players/16">2027</a>'
         page += '<a class="x" href="https://pl.speedwayeuro.com/players/4">2026</a>'
-        self.assertEqual(season_url(page, "2026"), "https://pl.speedwayeuro.com/players/4")
-        self.assertIsNone(season_url(page, "2030"))
+        players = SecScraper.players_url
+        self.assertEqual(season_url(page, players, "2026"), "https://pl.speedwayeuro.com/players/4")
+        self.assertIsNone(season_url(page, players, "2030"))
+
+
+class ImpTest(unittest.TestCase):
+    def test_start_list_has_clubs_instead_of_countries(self):
+        lines = [f"Rider {chr(64 + n)} (Some Club Leszno)" for n in range(1, 17)]
+        lines[1] = "Dzika karta (TBA)"
+        lines[11] = "Dominik Kubera (Stelmet Falubaz Zielona Gora"  # as on the site
+        listed = "<br />".join(f"{n}. {line}" for n, line in enumerate(lines, start=1))
+        riders = ImpScraper().parse(f"<p>{listed}</p>", IMP).riders
+        self.assertEqual(
+            [(riders[i].name, riders[i].country) for i in (0, 1, 11)],
+            [("Rider A", "LES"), ("", ""), ("Dominik Kubera", "ZIE")],
+        )
+
+    def test_club_codes(self):
+        for club, code in {
+            "Krono-Plast Włókniarz Częstochowa": "CZE",
+            "Stelmet Falubaz Zielona Góra": "ZIE",
+            "Moonfin Magnus Ostrów Wlkp.": "OST",
+            "H.Skrzydlewska Orzeł Łódź": "LOD",
+            "": "",
+        }.items():
+            self.assertEqual(club_code(club), code, club)
+
+    def test_link(self):
+        url = "https://speedwayimp.pl/posts/lista-startowa-na-final/214"
+        self.assertEqual(scraper_for(url, IMP).site, "speedwayimp.pl")
+        with self.assertRaises(AppError):
+            scraper_for(url, SEC)
 
 
 class LinkTest(unittest.TestCase):
@@ -173,8 +204,8 @@ class LinkTest(unittest.TestCase):
         for competition in COMPETITIONS.values():
             for source in competition.sources.values():
                 for language in Translator().languages:
-                    url = source.meetings_url(language)
-                    self.assertTrue(url.startswith("https://") and "{" not in url)
+                    for _text, url in source.meetings_links(language):
+                        self.assertTrue(url.startswith("https://") and "{" not in url)
 
 
 if __name__ == "__main__":

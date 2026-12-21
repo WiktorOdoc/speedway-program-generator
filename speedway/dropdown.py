@@ -16,14 +16,19 @@ class Dropdown(tk.Frame):
     def __init__(
         self, parent, values: list[str], index: int,
         command: Callable[[], None], width: int,
+        headings: dict[int, str] | None = None,
     ):
-        """`width` is in characters. `command` is called after another choice."""
+        """`width` is in characters. `command` is called after another choice.
+
+        `headings` gives the positions of values that start a group, and its name.
+        """
         super().__init__(
             parent, background=style.FIELD_DARK, cursor="hand2", takefocus=True,
             highlightthickness=2, highlightcolor=style.BLUE_LIGHT,
             highlightbackground=style.FIELD_DARK,
         )
         self.values = values
+        self.headings = headings or {}
         self.command = command
         self._index = index
         self._enabled = True
@@ -84,6 +89,8 @@ class Dropdown(tk.Frame):
                 bar.configure(background=style.BLUE if number == self._index else background)
 
         for index, value in enumerate(self.values):
+            if index in self.headings:
+                self._add_heading(popup, self.headings[index], line=index > 0)
             row = tk.Frame(popup, cursor="hand2")
             row.pack(fill="x")
             bar = tk.Frame(row, width=4)  # marks the current choice
@@ -116,6 +123,16 @@ class Dropdown(tk.Frame):
         popup.geometry(f"{width}x{popup.winfo_reqheight()}+{x}+{y}")
         popup.focus_force()
         popup.grab_set()  # so that a click elsewhere comes here and closes the list
+
+    @staticmethod
+    def _add_heading(popup, text: str, *, line: bool) -> None:
+        """The name of a group, which cannot be chosen."""
+        if line:  # between this group and the one above
+            tk.Frame(popup, height=1, background=style.BORDER).pack(fill="x")
+        tk.Label(
+            popup, text=text.upper(), anchor="w", padx=10, pady=4, font=style.SMALL_BOLD,
+            background=style.WHITE, foreground=style.MUTED,
+        ).pack(fill="x")
 
     def _press(self, event) -> None:
         popup = self._popup
