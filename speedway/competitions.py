@@ -3,10 +3,9 @@ import json
 import tomllib
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from datetime import date
 from pathlib import Path
 
-from . import DATA_DIR
+from . import DATA_DIR, today
 from .models import Heat, HeatEntry, IndividualMatch, Match, Rider, Team, TeamMatch
 
 
@@ -21,7 +20,7 @@ class Source:
 
     def meetings_links(self, language: str) -> list[tuple[str, str]]:
         """Text and address of each link."""
-        year = date.today().year
+        year = today().year
         return [
             (text, urls[language].format(year=year)) for text, urls in self.meetings.items()
         ]
@@ -65,8 +64,18 @@ class IndividualCompetition(Competition):
     def empty_match(self) -> IndividualMatch:
         numbers = range(1, self.rider_count + 1)
         return IndividualMatch(
-            entrants=[Rider(number) for number in numbers], shows_clubs=self.shows_clubs
+            entrants=[Rider(number) for number in numbers], shows_clubs=self.shows_clubs,
+            logo=competition_logo(self.id),
         )
+
+
+def competition_logo(competition_id: str) -> Path | None:
+    """data/logos/<id>.png. A <id>.local.png beside it, which Git ignores, comes first."""
+    for name in (f"{competition_id}.local.png", f"{competition_id}.png"):
+        path = DATA_DIR / "logos" / name
+        if path.exists():
+            return path
+    return None
 
 
 def load_race_order(name: str) -> tuple[Heat, ...]:

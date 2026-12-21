@@ -8,6 +8,7 @@ from ..models import Heat, IndividualMatch
 from .base import PAGE_HEIGHT, PAGE_WIDTH, RaceCard
 
 TITLE_HEIGHT = 8
+LOGO_WIDTH = 34  # at most; a logo keeps its shape
 DETAILS_HEIGHT = 6
 HEADING_HEIGHT = 6
 TABLE_SPACE = 6  # at least, between the table and the last heats
@@ -47,6 +48,12 @@ class IndividualRaceCard(RaceCard):
 
     def _draw_title(self, y: float) -> None:
         match = self.match
+        page = self.theme.page
+        if page["show_logos"] and match.logo and match.logo.exists():
+            self.image(
+                match.logo, self.left, y, LOGO_WIDTH, TITLE_HEIGHT,
+                opacity=page["logo_opacity"], anchor="w",
+            )
         self.text(
             self.left, y, self.width, TITLE_HEIGHT, match.name,
             size=15, bold=True, align="center",
@@ -54,7 +61,9 @@ class IndividualRaceCard(RaceCard):
         details = (
             match.round and f"{self.t('round')} {match.round}",
             match.stadium,
-            match.date and match.date.strftime("%d.%m.%Y %H:%M"),
+            match.date and match.date.strftime(
+                "%d.%m.%Y %H:%M" if match.has_time else "%d.%m.%Y"
+            ),
         )
         self.text(
             self.left, y + TITLE_HEIGHT - 1, self.width, DETAILS_HEIGHT,

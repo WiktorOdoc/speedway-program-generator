@@ -118,11 +118,11 @@ class RaceCard(ABC):
             stroke=1, fill=0,
         )
 
-    def image(self, path: Path, x, y, width, height, *, opacity=1.0) -> None:
+    def image(self, path: Path, x, y, width, height, *, opacity=1.0, anchor="c") -> None:
         self.canvas.saveState()  # so that the opacity applies to this image only
         self.canvas.setFillAlpha(opacity)
         self.canvas.drawImage(
             str(path), x * mm, (PAGE_HEIGHT - y - height) * mm, width * mm, height * mm,
-            mask="auto", preserveAspectRatio=True,
+            mask="auto", preserveAspectRatio=True, anchor=anchor,
         )
         self.canvas.restoreState()

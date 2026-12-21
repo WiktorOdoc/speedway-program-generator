@@ -1,4 +1,4 @@
-<img alt="S" width=64 src="data/icon.ico" /> 
+<img alt="S" width=64 src="data/logos/icon.ico" /> 
 
 # Speedway Program Generator
 
@@ -23,6 +23,10 @@ For a desktop shortcut with an icon, double-click `create_shortcut.bat`.
 ## Usage
 
 The app opens in Polish. To switch to English, use the **Język** list. The race card is made in the selected language.
+
+**Upcoming matches**, at the top of the match type list, shows the coming PGE Ekstraliga, 2. Ekstraliga and SGP meetings. Click one to load it. The logo in the top left brings you back here, and reloads the list if you are already on it. Those in bold blue have a lineup available.
+
+To show a competition's logo there and on its race card, save it as `data/logos/<competition>.png`, for example `data/logos/sgp.png`. A transparent background works best. A file named `<competition>.local.png` is used instead and is not committed, for logos you may not share.
 
 1. Choose the **Match type**.
 2. Paste the link to the meeting and press **Load lineup**, or type everything in yourself.

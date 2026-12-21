@@ -2,6 +2,7 @@
 import ctypes
 import tkinter as tk
 from ctypes import wintypes
+from pathlib import Path
 from tkinter import font, ttk
 
 from PIL import Image, ImageDraw  # Pillow is installed along with ReportLab
@@ -24,6 +25,11 @@ HELMETS = (RED, HELMET_BLUE, HELMET_WHITE, YELLOW)
 FONT = ("Segoe UI", 10)
 BOLD = ("Segoe UI Semibold", 10)
 SMALL_BOLD = ("Segoe UI Semibold", 8)
+SMALL = ("Segoe UI", 9)
+# Teams in the list of meetings. The city is a size up, as it looks small under
+# a sponsor's name in capitals.
+NAME = ("Segoe UI Semibold", 9)
+CITY = ("Segoe UI Semibold", 10)
 HEADING = ("Segoe UI Semibold", 12)
 TITLE = ("Segoe UI", 17, "bold")
 
@@ -56,6 +62,12 @@ def apply_style(root: tk.Tk) -> None:
     )
     style.map("TEntry", bordercolor=[("focus", BLUE)], lightcolor=[("focus", BLUE)])
 
+    style.configure(
+        "Vertical.TScrollbar", background=BORDER, troughcolor=WHITE, bordercolor=WHITE,
+        lightcolor=BORDER, darkcolor=BORDER, arrowcolor=MUTED, gripcount=0, arrowsize=11,
+    )
+    style.map("Vertical.TScrollbar", background=[("active", PLACEHOLDER)])
+
     _button(style, "Primary.TButton", BLUE, WHITE, BLUE_DARK, BLUE, (18, 5), BOLD)
     _button(style, "Big.Primary.TButton", BLUE, WHITE, BLUE_DARK, BLUE, (44, 6), HEADING)
     _button(style, "Secondary.TButton", WHITE, BLACK, PALE_BLUE, BLACK, (22, 6), HEADING)
@@ -72,6 +84,12 @@ def _button(style, name, background, foreground, hover, border, padding, text_fo
         name, background=states, lightcolor=states, darkcolor=states,
         bordercolor=[("disabled", BORDER)], foreground=[("disabled", WHITE)],
     )
+
+
+def is_over(widget: tk.Misc, event) -> bool:
+    """Whether the mouse is on the widget or on something inside it."""
+    under = widget.winfo_containing(event.x_root, event.y_root)
+    return bool(under) and f"{under}.".startswith(f"{widget}.")
 
 
 def color_title_bar(window: int) -> None:
@@ -91,6 +109,19 @@ def color_title_bar(window: int) -> None:
         ctypes.windll.dwmapi.DwmSetWindowAttribute(
             wintypes.HWND(window), attribute, ctypes.byref(wintypes.DWORD(value)), 4
         )
+
+
+def team_logo(path: Path | None, size: int) -> Image.Image:
+    """A team's logo to fit a square, or a blank shield if there is none."""
+    if path:
+        try:
+            with Image.open(path) as image:
+                logo = image.convert("RGBA")
+            logo.thumbnail((size, size), Image.LANCZOS)
+            return logo
+        except OSError:
+            pass  # the shield is shown
+    return empty_shield(size)
 
 
 def empty_shield(size: int) -> Image.Image:

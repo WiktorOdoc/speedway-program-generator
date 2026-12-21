@@ -161,7 +161,7 @@ class TeamRaceCard(RaceCard):
             (match.league, 8),
             (match.round and f"{self.t('round')} {match.round}", 9),
             (match.date and match.date.strftime("%d.%m.%Y"), 10),
-            (match.date and match.date.strftime("%H:%M"), 10),
+            (match.has_time and match.date.strftime("%H:%M"), 10),
         ]
         line_height = 4.6
         logos = [

@@ -51,6 +51,11 @@ class Match(ABC):
     round: str = ""
 
     @property
+    def has_time(self) -> bool:
+        """Midnight stands for a time that has not been set."""
+        return bool(self.date and (self.date.hour or self.date.minute))
+
+    @property
     @abstractmethod
     def title(self) -> str:
         """Short name of the meeting, e.g. for the file name."""
@@ -81,6 +86,7 @@ class IndividualMatch(Match):
     name: str = ""
     entrants: list[Rider] = field(default_factory=list)
     shows_clubs: bool = False  # whether `country` holds clubs
+    logo: Path | None = None  # the competition's
 
     @property
     def title(self) -> str:

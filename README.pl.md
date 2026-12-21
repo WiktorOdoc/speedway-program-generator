@@ -1,4 +1,4 @@
-<img alt="S" width=64 src="data/icon.ico" /> 
+<img alt="S" width=64 src="data/logos/icon.ico" /> 
 
 # Generator programów żużlowych
 
@@ -23,6 +23,10 @@ Aby utworzyć na pulpicie skrót z ikoną, kliknij dwukrotnie `create_shortcut.b
 ## Użycie
 
 Aplikacja uruchamia się po polsku. Język można zmienić na liście **Język**. Program zawodów powstaje w wybranym języku.
+
+**Nadchodzące zawody**, na górze listy rodzajów zawodów, pokazują najbliższe mecze PGE Ekstraligi i 2. Ekstraligi oraz rundy SGP. Kliknij zawody, aby je pobrać. Logo w lewym górnym rogu wraca do tej listy, a gdy już na niej jesteś, odświeża ją. Te pogrubione na niebiesko mają dostępny skład.
+
+Aby logo rozgrywek pojawiło się tam i w programie, zapisz je jako `data/logos/<rozgrywki>.png`, na przykład `data/logos/sgp.png`. Najlepiej z przezroczystym tłem. Plik `<rozgrywki>.local.png` ma pierwszeństwo i nie trafia do repozytorium, więc nadaje się na logo, którego nie możesz udostępniać.
 
 1. Wybierz **Rodzaj zawodów**.
 2. Wklej link do zawodów i naciśnij **Pobierz skład** albo wpisz wszystko ręcznie.

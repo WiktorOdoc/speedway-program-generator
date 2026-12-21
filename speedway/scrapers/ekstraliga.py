@@ -6,11 +6,13 @@ picking names out of the HTML tables.
 """
 import json
 import re
+from dataclasses import replace
 from pathlib import Path
 
 from .. import LOGO_DIR
 from ..competitions import Competition, TeamCompetition
 from ..errors import AppError
+from ..meetings import Meeting
 from ..models import Team, TeamMatch
 from ..timezone import central_european_time
 from .base import LineupScraper, download, split_url
@@ -19,6 +21,10 @@ from .base import LineupScraper, download, split_url
 MATCH_PATH = re.compile(r"^/(?:en/)?2?se/(?:match|mecz)/(\d+)/?$")
 DATA_CHUNK = re.compile(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)', re.DOTALL)
 DATA_KEY = '"data":'
+CALENDAR_URL = "https://ekstraliga.pl/se/terminarz-i-wyniki/{code}/{year}"
+CALENDAR_EVENT = re.compile(r'"event":(?=\{"id")')
+# A match that has no page yet links to the site's phone app instead.
+CALENDAR_LINK = re.compile(r'href="/se/mecz/(\d+)"')
 # Not the "_alt_" logos: those have white lettering, for dark backgrounds.
 # Leagues below the top one add their number to the season.
 LOGO_URL = "https://media.speedwayekstraliga.pl/teams/{team_id}_{season}{league}_128x128.png"
@@ -30,6 +36,14 @@ def city_of(team_name: str) -> str:
     while any(word.isupper() for word in words):
         words.pop(0)
     return " ".join(words) or team_name
+
+
+def _logo_urls(team_id, season, match_type_id) -> list[str]:
+    """Where a team's logo may be: with the league's number, or without."""
+    return [
+        LOGO_URL.format(team_id=team_id, season=season, league=league)
+        for league in (f"_{match_type_id}", "")
+    ]
 
 
 class EkstraligaScraper(LineupScraper):
@@ -44,6 +58,63 @@ class EkstraligaScraper(LineupScraper):
         for team, urls in zip((match.home, match.away), logo_urls):
             team.logo = self._fetch_logo(city_of(team.name), urls)
         return match
+
+    def calendar(self, code: str, year: int) -> list[Meeting]:
+        """A league's matches in a season. Empty if there is no calendar yet."""
+        url = CALENDAR_URL.format(code=code, year=year)
+        try:
+            page = download(url)
+        except AppError as error:
+            if getattr(error.__cause__, "code", None) == 404:
+                return []
+            raise
+        return self.parse_calendar(page.decode("utf-8"))
+
+    def with_logos(self, meetings: list[Meeting]) -> list[Meeting]:
+        """The same meetings with the teams' logos, downloading any not held yet."""
+        return [
+            replace(meeting, logos=tuple(
+                self._fetch_logo(city_of(name), list(urls))
+                for name, urls in zip(meeting.names, meeting.logo_urls)
+            ))
+            for meeting in meetings
+        ]
+
+    def parse_calendar(self, page: str) -> list[Meeting]:
+        try:
+            text = "".join(json.loads(chunk) for chunk in DATA_CHUNK.findall(page))
+            events = [
+                json.JSONDecoder().raw_decode(text, found.end())[0]
+                for found in CALENDAR_EVENT.finditer(text)
+            ]
+            if not events:
+                raise ValueError("no matches in the calendar")
+            linked = set(CALENDAR_LINK.findall(page))
+            return [
+                self._meeting(event, str(event["id"]) in linked)
+                for event in events
+                if event["datetime_schedule"]
+            ]
+        except (LookupError, TypeError, ValueError, AttributeError) as error:
+            raise AppError("error_page_format") from error
+
+    @staticmethod
+    def _meeting(event: dict, linked: bool) -> Meeting:
+        when = central_european_time(event["datetime_schedule"] / 1000)
+        name = (event["name"] or {}).get("pl") or "?"
+        return Meeting(
+            day=when.date(),
+            # Midnight stands for a time that has not been set.
+            start=when.time() if when.hour or when.minute else None,
+            names=tuple(name.split(" - ")),
+            round=str(event["round"] or ""),
+            url=f"https://ekstraliga.pl/se/mecz/{event['id']}",
+            ready=linked,
+            logo_urls=tuple(
+                tuple(_logo_urls(team["team_id"], event.get("season"), event.get("match_type_id")))
+                for team in sorted(event.get("card_teams") or [], key=lambda team: team["no"])
+            ),
+        )
 
     def parse(
         self, page: str, competition: Competition
@@ -101,12 +172,8 @@ class EkstraligaScraper(LineupScraper):
         for rider in match.riders:
             rider.name = names.get(rider.number, "")
 
-        leagues = [f"_{info['match_type_id']}", ""]
         logo_urls = [
-            [
-                LOGO_URL.format(team_id=team["team_id"], season=info["season"], league=league)
-                for league in leagues
-            ]
+            _logo_urls(team["team_id"], info["season"], info["match_type_id"])
             for team in (home, away)
         ]
         return match, logo_urls

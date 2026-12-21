@@ -50,11 +50,17 @@ class Dropdown(tk.Frame):
         for key in ("<Return>", "<space>", "<Down>"):
             self.bind(key, self._open)
         self.bind("<Enter>", lambda _event: self._hover(True))
-        self.bind("<Leave>", lambda _event: self._hover(False))
+        # Tk also reports leaving when the mouse moves onto the box's own text.
+        self.bind("<Leave>", lambda event: self._hover(style.is_over(self, event)))
 
     def current(self) -> int:
         """Position of the chosen value."""
         return self._index
+
+    def set_current(self, index: int) -> None:
+        """Show another value as chosen, without calling `command`."""
+        self._index = index
+        self._text.configure(text=self.values[index])
 
     def set_enabled(self, enabled: bool) -> None:
         self._enabled = enabled
@@ -149,6 +155,5 @@ class Dropdown(tk.Frame):
     def _choose(self, index: int) -> None:
         self._close()
         if index != self._index:
-            self._index = index
-            self._text.configure(text=self.values[index])
+            self.set_current(index)
             self.command()
