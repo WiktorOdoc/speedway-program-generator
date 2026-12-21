@@ -5,6 +5,7 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, font, messagebox, ttk
 
+from . import DATA_DIR
 from .competitions import Competition, load_competitions
 from .errors import AppError
 from .i18n import Translator
@@ -12,7 +13,9 @@ from .models import IndividualMatch, Match, Rider, Team, TeamMatch
 from .name_swaps import apply_name_swaps
 from .race_card import create_race_card, suggested_file_name
 from .scrapers import LineupScraper, scraper_for, scrapers_for
+from .taskbar import set_taskbar_identity
 
+ICON = DATA_DIR / "icon.ico"
 LOGO_HEIGHT = 132
 DATE_FORMAT = "%d.%m.%Y %H:%M"
 
@@ -163,6 +166,7 @@ EDITORS = {TeamMatch: TeamMatchEditor, IndividualMatch: IndividualMatchEditor}
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
+        self.iconbitmap(default=str(ICON))  # also used by the dialogs
         self.t = Translator()
         self.competitions = load_competitions()
         self.competition = self.competitions[0]
@@ -171,6 +175,8 @@ class App(tk.Tk):
         self.status = tk.StringVar(self)
         self._executor = ThreadPoolExecutor(max_workers=1)
         self._build()
+        self.update_idletasks()  # creates the window that the taskbar knows
+        set_taskbar_identity(int(self.wm_frame(), 16), self.t("app_title"), ICON)
 
     def _build(self, date_text: str | None = None) -> None:
         """Draw the window in the current language."""
