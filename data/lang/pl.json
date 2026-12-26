@@ -61,5 +61,16 @@
   "loaded_riders_only": "Lista startowa pobrana. Sprawdź nazwę zawodów, datę i stadion.",
   "card_position": "Lp.",
   "card_racing_number": "Nr",
-  "card_country": "Kraj"
+  "card_country": "Kraj",
+  "custom_league": "Liga / zawody",
+  "layout": "Układ biegów",
+  "layout_summary": "Gospodarze {home}   |   Goście {away}   |   Biegów: {heats}, nominowane: {nominated}",
+  "formula": "Formuła",
+  "after_main": "Po {heat} biegach",
+  "final": "Finał",
+  "run_off": "Bieg dodatkowy",
+  "qualifying_notes": "Opisy awansu",
+  "column": "Kolumna",
+  "card_nominated_short": "Nominowany",
+  "card_nominated_one": "BIEG NOMINOWANY"
 }

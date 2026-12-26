@@ -4,8 +4,11 @@ One large table has a row for each rider and a column for each heat. A box is
 coloured where the rider takes part, in the colour of their helmet. The last
 heats, whose riders are not known in advance, are below the table.
 """
+from reportlab.lib.units import mm
+from reportlab.pdfbase import pdfmetrics
+
 from ..models import Heat, IndividualMatch
-from .base import PAGE_HEIGHT, PAGE_WIDTH, RaceCard
+from .base import CELL_PADDING, PAGE_HEIGHT, PAGE_WIDTH, RaceCard
 
 TITLE_HEIGHT = 8
 LOGO_WIDTH = 34  # at most; a logo keeps its shape
@@ -21,6 +24,7 @@ FINAL_GAP = 10  # between the last heats
 RIDER_COLUMNS = {"number": 7, "name": 42, "racing_number": 8, "country": 8.5}
 TOTAL_WIDTH = 9.5  # wider than the heats, for two digits
 PLACE_WIDTH = 9
+CLUB_WIDTH = 22  # at most, for clubs that are not just codes
 
 
 class IndividualRaceCard(RaceCard):
@@ -73,16 +77,18 @@ class IndividualRaceCard(RaceCard):
     def _columns(self) -> list[tuple[str, str, float, float]]:
         """Kind, heading, x and width of each table column."""
         t = self.t
-        totals = sum(heat.total_after for heat in self.heats) + 1
-        spare = self.width - sum(RIDER_COLUMNS.values()) - PLACE_WIDTH
-        heat_width = (spare - totals * TOTAL_WIDTH) / len(self.heats)
+        numbered = [heat for heat in self.heats if heat.number is not None]
+        totals = sum(heat.total_after for heat in numbered) + 1
+        widths = self._rider_widths()
+        spare = self.width - sum(widths.values()) - PLACE_WIDTH
+        heat_width = (spare - totals * TOTAL_WIDTH) / len(numbered)
 
         headings = {
             "number": t("card_position"), "name": t("card_rider"),
             "racing_number": t("card_racing_number"), "country": t("card_club" if self.match.shows_clubs else "card_country"),
         }
-        parts = [(kind, headings[kind], size) for kind, size in RIDER_COLUMNS.items()]
-        for heat in self.heats:
+        parts = [(kind, headings[kind], size) for kind, size in widths.items()]
+        for heat in numbered:
             parts.append(("heat", f"{heat.number}", heat_width))
             if heat.total_after:
                 parts.append(("total", t("card_total"), TOTAL_WIDTH))
@@ -94,6 +100,16 @@ class IndividualRaceCard(RaceCard):
             columns.append((kind, heading, x, width))
             x += width
         return columns
+
+    def _rider_widths(self) -> dict[str, float]:
+        """The club column is wider if a full name has been typed in it."""
+        clubs = [rider.country for rider in self.match.entrants if len(rider.country) > 4]
+        if not (self.match.shows_clubs and clubs):
+            return RIDER_COLUMNS
+        font = self.theme.fonts["regular"]
+        longest = max(pdfmetrics.stringWidth(club, font, 8) for club in clubs) / mm
+        width = max(RIDER_COLUMNS["country"], min(CLUB_WIDTH, longest + 2 * CELL_PADDING))
+        return RIDER_COLUMNS | {"country": width}
 
     def _draw_table(self, top: float, bottom: float) -> None:
         riders = self.match.entrants
@@ -177,12 +193,11 @@ class IndividualRaceCard(RaceCard):
         language = self.t.language
         number_width, points_width = 9, 12
         points_x = x + width - points_width
+        title = heat.names.get(language, "")
+        if heat.number is not None:
+            title += f" ({self.t('card_heat')} {heat.number})"
         self.fill(x, top, width, FINAL_ROW, self.theme.colors["header"])
-        self.text(
-            x, top, width - points_width, FINAL_ROW,
-            f"{heat.names.get(language, '')} ({self.t('card_heat')} {heat.number})",
-            size=9, bold=True, align="center",
-        )
+        self.text(x, top, width - points_width, FINAL_ROW, title, size=9, bold=True, align="center")
         self.text(
             points_x, top, points_width, FINAL_ROW, self.t("card_points"),
             size=8, bold=True, align="center",

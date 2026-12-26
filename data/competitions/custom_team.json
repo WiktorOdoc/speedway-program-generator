@@ -1,0 +1,28 @@
+{
+  "name": { "pl": "Własny mecz drużynowy", "en": "Custom team match" },
+  "kind": "custom_team",
+  "layouts": [
+    {
+      "name": { "pl": "Liga polska", "en": "Polish league" },
+      "home_numbers": [9, 10, 11, 12, 13, 14, 15, 16],
+      "away_numbers": [1, 2, 3, 4, 5, 6, 7, 8],
+      "race_order": "ekstraliga"
+    },
+    {
+      "name": { "pl": "Liga szwedzka", "en": "Swedish league" },
+      "home_numbers": [1, 2, 3, 4, 5, 6, 7],
+      "away_numbers": [1, 2, 3, 4, 5, 6, 7],
+      "race_order": "sweden"
+    },
+    {
+      "name": { "pl": "Liga brytyjska", "en": "British league" },
+      "home_numbers": [1, 2, 3, 4, 5, 6, 7, 8],
+      "away_numbers": [1, 2, 3, 4, 5, 6, 7, 8],
+      "race_order": "britain",
+      "optional_heat": {
+        "name": { "pl": "Superbieg", "en": "Superheat" },
+        "helmets": ["red", "white", "blue", "yellow"]
+      }
+    }
+  ]
+}

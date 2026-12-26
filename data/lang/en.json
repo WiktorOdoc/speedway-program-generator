@@ -61,5 +61,16 @@
   "loaded_riders_only": "Start list loaded. Check the event name, date and stadium.",
   "card_position": "#",
   "card_racing_number": "No.",
-  "card_country": "Nat."
+  "card_country": "Nat.",
+  "custom_league": "League / event",
+  "layout": "Heat layout",
+  "layout_summary": "Home {home}   |   Away {away}   |   {heats} heats, nominated: {nominated}",
+  "formula": "Formula",
+  "after_main": "After heat {heat}",
+  "final": "Final",
+  "run_off": "Run-off",
+  "qualifying_notes": "Qualifying notes",
+  "column": "Column",
+  "card_nominated_short": "Nominated",
+  "card_nominated_one": "NOMINATED HEAT"
 }

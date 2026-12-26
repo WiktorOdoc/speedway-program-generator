@@ -21,7 +21,7 @@ class HeatEntry:
 
 @dataclass(frozen=True)
 class Heat:
-    number: int
+    number: int | None  # None for a run-off: it is not counted and has no column
     entries: tuple[HeatEntry, ...]
     nominated: bool = False  # riders are chosen during the match
     total_after: bool = False  # a running total is written down after it
@@ -65,6 +65,11 @@ class Match(ABC):
     def riders(self) -> list[Rider]:
         """Everyone in the meeting."""
 
+    @property
+    def rider_groups(self) -> list[list[Rider]]:
+        """The riders, by team if there are teams."""
+        return [self.riders]
+
 
 @dataclass
 class TeamMatch(Match):
@@ -79,6 +84,10 @@ class TeamMatch(Match):
     @property
     def riders(self) -> list[Rider]:
         return self.home.riders + self.away.riders
+
+    @property
+    def rider_groups(self) -> list[list[Rider]]:
+        return [self.home.riders, self.away.riders]
 
 
 @dataclass

@@ -9,6 +9,7 @@ from PIL import Image, ImageTk  # Pillow is installed along with ReportLab
 
 from . import DATA_DIR, style
 from .competitions import Competition, IndividualCompetition, TeamCompetition, load_competitions
+from .custom_options import OPTION_BARS
 from .dropdown import Dropdown
 from .errors import AppError
 from .i18n import Translator
@@ -198,7 +199,9 @@ class TeamMatchEditor(MatchEditor):
         t: Translator, date_text: str | None,
     ):
         super().__init__(parent, match, competition, t, date_text)
-        self.league = add_stacked_field(self.details, 0, 0, t("league"), match.league, width=22)
+        # A custom match need not be in a league, e.g. a sparring.
+        label = t("custom_league" if competition.is_custom else "league")
+        self.league = add_stacked_field(self.details, 0, 0, label, match.league, width=22)
         teams = ttk.Frame(self, style="Page.TFrame")
         teams.pack(fill="both", expand=True)
         teams.columnconfigure((0, 1), weight=1, uniform="team")
@@ -237,13 +240,16 @@ class IndividualMatchEditor(MatchEditor):
         self.details.columnconfigure(0, weight=4)
         self.name = add_stacked_field(self.details, 0, 0, t("event_name"), match.name, width=44)
         self.riders: dict[int, dict[str, tk.StringVar]] = {}  # by rider number
+        # Clubs that are typed in are often whole names rather than codes.
+        self.last_width = 14 if competition.is_custom and match.shows_clubs else 7
         table = ttk.Frame(self, style="Page.TFrame")
         table.pack(fill="both", expand=True)
         table.rowconfigure(0, weight=1)
         # The reserves go in a card of their own, at the bottom of the right side.
         main = [rider for rider in match.entrants if rider.number not in competition.reserves]
         reserves = [rider for rider in match.entrants if rider.number in competition.reserves]
-        split = len(match.entrants) // 2 + 1  # one more on the left, which has one card
+        # With reserves one more is on the left, which has one card.
+        split = len(match.entrants) // 2 + bool(reserves)
         headings = (
             t("card_rider"), t("racing_number"), t("club" if match.shows_clubs else "country")
         )
@@ -253,7 +259,11 @@ class IndividualMatchEditor(MatchEditor):
             column = ttk.Frame(table, style="Page.TFrame")
             column.grid(row=0, column=side, sticky="nsew", padx=(10 * side, 0))
             columns.append(column)
-        self._add_riders(columns[0], main[:split], headings).pack(fill="both", expand=True)
+        left = self._add_riders(columns[0], main[:split], headings)
+        if reserves:
+            left.pack(fill="both", expand=True)
+        else:
+            left.pack(fill="x")  # as tall as the one on the right
         self._add_riders(columns[1], main[split:], headings).pack(fill="x")
         if reserves:
             # Against the bottom, so that its rows are level with those on the left.
@@ -271,7 +281,7 @@ class IndividualMatchEditor(MatchEditor):
     def _add_riders(self, parent, riders: list[Rider], headings: tuple) -> ttk.Frame:
         area = ttk.Frame(parent, style="Card.TFrame", padding=(10, 6, 10, 7))
         area.columnconfigure(1, weight=1)
-        fields = (("name", 26), ("racing_number", 7), ("country", 7))
+        fields = (("name", 26), ("racing_number", 7), ("country", self.last_width))
         for column, label in enumerate(headings, start=1):
             ttk.Label(area, text=label, style="Field.TLabel").grid(
                 row=0, column=column, sticky="w", padx=2
@@ -308,7 +318,13 @@ class MatchPage(ttk.Frame):
         t = app.t
         self.url = tk.StringVar(self)
         self.status = tk.StringVar(self)
-        self._build_source_area(app)
+        self.typed: list[list[Rider]] = []  # also riders that the chosen format has no place for
+        self.options = None
+        if competition.is_custom:  # nothing to load
+            self.options = OPTION_BARS[type(competition)](self, competition, t, self.change_format)
+            self.options.pack(fill="x")
+        else:
+            self._build_source_area(app)
 
         # Packed before the editor so the buttons stay visible in a small window.
         bottom = ttk.Frame(self, style="Page.TFrame")
@@ -328,9 +344,48 @@ class MatchPage(ttk.Frame):
         status.pack(side="left", fill="x", expand=True)
         status.bind("<Configure>", lambda event: status.configure(wraplength=event.width))
 
-        match = competition.empty_match()
-        self.editor = EDITORS[type(match)](self, match, competition, t, None)
-        self.editor.pack(fill="both", expand=True, pady=(8, 0))
+        self.t = t
+        self.editor: MatchEditor | None = None
+        self._build_editor(competition.empty_match())
+
+    def _build_editor(self, match: Match, date_text: str | None = None) -> None:
+        editor = EDITORS[type(match)](self, match, self.competition, self.t, date_text)
+        if self.editor:
+            self.editor.destroy()
+        self.editor = editor
+        editor.pack(fill="both", expand=True, pady=(8, 0))
+
+    def change_format(self, competition: Competition) -> None:
+        """Use another format of a custom match, keeping what has been typed in."""
+        before, self.competition = self.competition, competition
+        self.options.show(competition)
+        self.status.set("")
+        if before.empty_match() == competition.empty_match():
+            return  # the same boxes, as only the heats differ
+        self.editor.save_texts()
+        match = self.editor.match
+        earlier = self.typed or [[] for _ in match.rider_groups]
+        self.typed = [now + old[len(now):] for now, old in zip(match.rider_groups, earlier)]
+        self._build_editor(competition.refit(match, self.typed), self.editor.date.get())
+
+    def restore(
+        self, competition: Competition, match: Match, date_text: str,
+        url: str, typed: list[list[Rider]],
+    ) -> None:
+        """Take over what the page had before the window was redrawn."""
+        self.url.set(url)
+        self.typed = typed
+        if competition == self.competition:
+            self.editor.show(match, date_text)
+            return
+        self.competition = competition
+        self.options.show(competition)
+        self._build_editor(match, date_text)
+
+    def clear(self) -> None:
+        self.status.set("")
+        self.typed = []
+        self.editor.show(self.competition.empty_match())
 
     def _build_source_area(self, app: "App") -> None:
         t = app.t
@@ -512,13 +567,15 @@ class App(tk.Tk):
         kept = {}
         for key, page in self._pages.items():
             page.editor.save_texts()
-            kept[key] = (page.editor.match, page.editor.date.get(), page.url.get())
+            kept[key] = (
+                page.competition, page.editor.match, page.editor.date.get(),
+                page.url.get(), page.typed,
+            )
         self.t.language = list(self.t.languages)[self.language_box.current()]
         self.body.destroy()
         self._build()
-        for key, (match, date_text, url) in kept.items():
-            self._pages[key].editor.show(match, date_text)
-            self._pages[key].url.set(url)
+        for key, state in kept.items():
+            self._pages[key].restore(*state)
         self.update_idletasks()
         # Only ever grown, if the texts of this language need more room.
         width = max(self.winfo_width(), self._largest[0])
@@ -545,8 +602,7 @@ class App(tk.Tk):
         self._show_page()
 
     def clear(self) -> None:
-        self.page.status.set("")
-        self.page.editor.show(self.competition.empty_match())
+        self.page.clear()
 
     def load(self) -> None:
         page = self.page
@@ -627,7 +683,7 @@ class App(tk.Tk):
         try:
             page.editor.save()
             match = page.editor.match
-            pdf = create_race_card(match, self.competition.heats, self.t)
+            pdf = create_race_card(match, page.competition.heats, self.t)
             path = filedialog.asksaveasfilename(
                 parent=self,
                 title=self.t("save_title"),

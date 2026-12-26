@@ -5,7 +5,7 @@ from ctypes import wintypes
 from pathlib import Path
 from tkinter import font, ttk
 
-from PIL import Image, ImageDraw  # Pillow is installed along with ReportLab
+from PIL import Image, ImageDraw, ImageTk  # Pillow is installed along with ReportLab
 
 BLUE = "#1557C0"
 BLUE_DARK = "#0E3F8F"  # a button under the mouse
@@ -51,6 +51,7 @@ def apply_style(root: tk.Tk) -> None:
     )
     style.configure("Field.TLabel", foreground=BLACK, font=BOLD)
     style.configure("Link.TLabel", foreground=BLUE)
+    style.configure("Hint.TLabel", foreground=MUTED)
     style.configure("Status.TLabel", background=PAGE, foreground=MUTED)
     style.configure("Header.TLabel", background=BLACK, foreground=WHITE, font=BOLD)
     style.configure("Title.Header.TLabel", font=TITLE)
@@ -68,6 +69,8 @@ def apply_style(root: tk.Tk) -> None:
     )
     style.map("Vertical.TScrollbar", background=[("active", PLACEHOLDER)])
 
+    _choice(style)
+    _tick(style, root)
     _button(style, "Primary.TButton", BLUE, WHITE, BLUE_DARK, BLUE, (18, 5), BOLD)
     _button(style, "Big.Primary.TButton", BLUE, WHITE, BLUE_DARK, BLUE, (44, 6), HEADING)
     _button(style, "Secondary.TButton", WHITE, BLACK, PALE_BLUE, BLACK, (22, 6), HEADING)
@@ -84,6 +87,52 @@ def _button(style, name, background, foreground, hover, border, padding, text_fo
         name, background=states, lightcolor=states, darkcolor=states,
         bordercolor=[("disabled", BORDER)], foreground=[("disabled", WHITE)],
     )
+
+
+def _choice(style: ttk.Style) -> None:
+    """One of several buttons in a row, filled in when it is chosen."""
+    name = "Choice.Toolbutton"
+    style.configure(
+        name, background=WHITE, foreground=BLACK, padding=(9, 2), font=FONT, anchor="center",
+        relief="solid", borderwidth=1, bordercolor=BORDER, lightcolor=WHITE, darkcolor=WHITE,
+    )
+    filled = [("selected", BLUE), ("active", PALE_BLUE)]
+    style.map(
+        name, background=filled, lightcolor=filled, darkcolor=filled,
+        foreground=[("selected", WHITE)], relief=[("!disabled", "solid")],
+        bordercolor=[("focus", BLUE_DARK), ("selected", BLUE), ("active", BLUE)],
+    )
+
+
+def _tick(style: ttk.Style, root: tk.Tk) -> None:
+    """A check box with a tick, as the theme's own has a cross."""
+    scale, size, gap = 4, 16, 5  # drawn larger and then shrunk, for smooth edges
+    images = []
+    for ticked in (False, True):
+        image = Image.new("RGBA", (size * scale, size * scale))
+        draw = ImageDraw.Draw(image)
+        draw.rounded_rectangle(
+            (0, 0, size * scale - 1, size * scale - 1), radius=3 * scale,
+            fill=BLUE if ticked else WHITE, outline=BLUE if ticked else MUTED, width=scale,
+        )
+        if ticked:
+            points = [(x * scale, y * scale) for x, y in ((3.5, 8.5), (6.5, 11.5), (12.5, 4.5))]
+            draw.line(points, fill=WHITE, width=2 * scale, joint="curve")
+        box = Image.new("RGBA", (size + gap, size))  # with space before the text
+        box.paste(image.resize((size, size), Image.LANCZOS))
+        images.append(ImageTk.PhotoImage(box, master=root))
+    root.tick_images = images  # Tk drops images that Python no longer refers to
+    style.element_create(
+        "Tick.indicator", "image", images[0], ("selected", images[1]), sticky="",  # not stretched
+    )
+    style.layout("Tick.TCheckbutton", [("Checkbutton.padding", {"sticky": "nswe", "children": [
+        ("Tick.indicator", {"side": "left"}),
+        ("Checkbutton.focus", {"side": "left", "children": [
+            ("Checkbutton.label", {"sticky": "nswe"}),
+        ]}),
+    ]})])
+    style.configure("Tick.TCheckbutton", padding=(2, 2), focuscolor=BLUE)
+    style.map("Tick.TCheckbutton", background=[("active", WHITE)], foreground=[("active", BLUE)])
 
 
 def is_over(widget: tk.Misc, event) -> bool:

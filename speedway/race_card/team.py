@@ -6,7 +6,7 @@ tables are wider than the team tables and reach further into that gap.
 """
 from itertools import accumulate
 
-from ..models import Heat, Team, TeamMatch
+from ..models import Heat, HeatEntry, Team, TeamMatch
 from .base import PAGE_HEIGHT, PAGE_WIDTH, RaceCard
 
 TEAM_GAP = 36  # between the team tables
@@ -21,6 +21,7 @@ SPACE_ROWS = 0.95  # between the team table and the heats
 RIDES = 6  # score columns before the nominated heats
 SCORE_WIDTH = 6.2
 TOTAL_WIDTH = 11
+HOME_HELMETS = ("red", "blue")  # tell the teams apart if both use the same numbers
 HEAT_COLUMNS = {
     "heat": 11, "number": 8, "rider": None, "replacement": 38,
     "points": 9, "home": 11, "away": 11,
@@ -50,7 +51,7 @@ class TeamRaceCard(RaceCard):
 
     def draw(self) -> None:
         teams = (self.match.home, self.match.away)
-        self.names = {rider.number: rider.name for rider in self.match.riders}
+        self.names = [{rider.number: rider.name for rider in team.riders} for team in teams]
         self.team_width = (PAGE_WIDTH - 2 * self.margin - TEAM_GAP) / 2
         self.heat_width = (PAGE_WIDTH - 2 * self.margin - HEAT_GAP) / 2
         left = self.margin
@@ -61,14 +62,19 @@ class TeamRaceCard(RaceCard):
         nominated = [heat for heat in self.heats if heat.nominated]
         self.team_columns = team_columns(nominated)
         split = (len(self.heats) + 1) // 2
-        columns = (scheduled[:split], scheduled[split:])
+        columns = [scheduled[:split], scheduled[split:]]
 
         # Row height is set by the taller half, so any race order fits the page.
         team_rows = TITLE_ROWS + 2 + max(len(team.riders) for team in teams) + SPACE_ROWS
         left_rows = self._heat_rows(columns[0])
         right_rows = self._heat_rows(columns[1])
+        self.continued = False  # whether the nominated heats are in the table of the others
         if nominated:
             right_rows += TITLE_ROWS + self._heat_rows(nominated)
+            if right_rows > left_rows:  # no room for a table of their own, e.g. with a Superheat
+                self.continued = True
+                columns[1] = columns[1] + nominated
+                right_rows = self._heat_rows(columns[1])
         available = PAGE_HEIGHT - 2 * self.margin - FOOTER
         self.row = available / (team_rows + max(left_rows, right_rows))
 
@@ -80,13 +86,14 @@ class TeamRaceCard(RaceCard):
         heats_top = top + team_rows * self.row
         self._draw_heats(left, heats_top, columns[0])
         self._draw_heats(right, heats_top, columns[1])
-        if nominated:
+        if nominated and not self.continued:
             # Lined up with the bottom of the page rather than the heats above.
             bottom = heats_top + max(left_rows, right_rows) * self.row
             y = bottom - self._heat_rows(nominated) * self.row
             self.text(
                 right, y - TITLE_ROWS * self.row, self.heat_width, TITLE_ROWS * self.row,
-                self.t("card_nominated"), size=10, bold=True, align="center",
+                self.t("card_nominated" if len(nominated) > 1 else "card_nominated_one"),
+                size=10, bold=True, align="center",
             )
             self._draw_heats(right, y, nominated)
 
@@ -203,6 +210,14 @@ class TeamRaceCard(RaceCard):
         self.text(
             heat_x, y, heat_width, height, f"{heat.number}", size=13, align="center"
         )
+        label = heat.names.get(self.t.language)  # e.g. the Superheat
+        if not label and heat.nominated and self.continued:
+            label = self.t("card_nominated_short")
+        if label:  # below the number
+            self.text(
+                heat_x + 0.4, y + height - self.row, heat_width - 0.8, self.row, label,
+                size=6, align="center",
+            )
 
         number_x, number_width = columns["number"]
         row_x = columns["rider"][0]
@@ -220,7 +235,7 @@ class TeamRaceCard(RaceCard):
                     size=8.5, bold=True, align="center",
                 )
                 self.text(
-                    *self._cell(columns, "rider", row_y), self.names[entry.number], size=8.5
+                    *self._cell(columns, "rider", row_y), self._name(entry), size=8.5
                 )
 
         # Score boxes: this heat's score above, the running match score below.
@@ -229,6 +244,12 @@ class TeamRaceCard(RaceCard):
             middle = y + height / 2
             self.fill(score_x, middle, width, height / 2, self.theme.colors["total"])
             self.line(score_x, middle, score_x + width, middle)
+
+    def _name(self, entry: HeatEntry) -> str:
+        home, away = self.names
+        if entry.number in home and entry.number in away:
+            return (home if entry.helmet in HOME_HELMETS else away)[entry.number]
+        return (home if entry.number in home else away)[entry.number]
 
     def _cell(self, columns: dict, name: str, y: float) -> tuple:
         x, width = columns[name]

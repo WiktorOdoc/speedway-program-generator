@@ -6,7 +6,7 @@
 
 Aplikacja Windows generująca programy zawodów żużlowych do druku, po polsku lub angielsku. Wklej link do zawodów, sprawdź skład i zapisz plik PDF (A4 w poziomie) do ręcznego wypełnienia.
 
-Obsługuje PGE Ekstraligę, Metalkas 2. Ekstraligę, Speedway Grand Prix (SGP), Speedway Euro Championship (SEC) i Indywidualne Mistrzostwa Polski (IMP).
+Obsługuje PGE Ekstraligę, Metalkas 2. Ekstraligę, Speedway Grand Prix (SGP), Speedway Euro Championship (SEC) i Indywidualne Mistrzostwa Polski (IMP). Do pozostałych zawodów, np. lig szwedzkich i brytyjskich czy sparingów, służą własny mecz drużynowy i własne zawody indywidualne.
 
 ## Instalacja
 
@@ -42,6 +42,15 @@ Aby logo rozgrywek pojawiło się tam i w programie, zapisz je jako `data/logos/
 - Zawodnicy w Ekstralidze i SGP pobierają się dopiero po opublikowaniu składów awizowanych.
 - Link do SEC lub IMP musi prowadzić do wpisu z listą startową. Nazwę zawodów, rundę, stadion i datę wpisz samodzielnie.
 
+### Własne zawody
+
+Nie mają linku do pobrania: wybierz format, wpisz wszystko ręcznie i naciśnij **Generuj**.
+
+- **Własny mecz drużynowy** ma trzy układy biegów. Polski to 8 zawodników w drużynie i biegi nominowane 14 i 15. Szwedzki to 7 zawodników w drużynie, obie z numerami 1-7, i nominowany bieg 15. Brytyjski to 8 zawodników w drużynie, obie z numerami 1-8, i nominowany bieg 15. Zaznacz **Superbieg**, aby dodać bieg 16, także nominowany.
+- **Własne zawody indywidualne** mają tabelę biegową nowej formuły GP albo klasyczną. Po niej może być 1 lub 2 półfinały albo 2 LCQ oraz finał. Można dodać bieg dodatkowy jako osobną tabelkę, bez numeru biegu i bez kolumny w tabeli. Można też wybrać od 0 do 2 rezerwowych, kolumnę z krajem lub klubem oraz to, czy pod ostatnimi biegami drukować zasady awansu.
+
+Format można zmienić w każdej chwili bez utraty wpisanych danych.
+
 ## Konfiguracja
 
 | Plik | Co można zmienić |
@@ -53,6 +62,8 @@ Aby logo rozgrywek pojawiło się tam i w programie, zapisz je jako `data/logos/
 | `data/lang/` | Teksty w aplikacji i na programach |
 
 Zamiany nazwisk działają przy następnym pobraniu składu, a zmiany wyglądu przy następnym **Generuj**. Po zmianie pozostałych plików uruchom aplikację ponownie.
+
+Aby dodać układ meczu drużynowego, np. innej ligi, umieść tabelę biegową w `data/race_orders/` i wpisz ją w `layouts` w pliku `data/competitions/custom_team.json`. Jeśli obie drużyny mają te same numery, gospodarze muszą jechać w kaskach czerwonym i niebieskim. Półfinały, LCQ i opisy awansu są w pliku `data/competitions/custom_individual.json`. Logo własnych zawodów indywidualnych można zapisać jako `data/logos/custom_individual.png`.
 
 ## Dla programistów
 

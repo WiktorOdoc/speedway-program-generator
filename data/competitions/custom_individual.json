@@ -1,0 +1,58 @@
+{
+  "name": { "pl": "Własne zawody indywidualne", "en": "Custom individual" },
+  "kind": "custom_individual",
+  "riders": 16,
+  "max_reserves": 2,
+  "helmets": ["red", "blue", "white", "yellow"],
+  "formulas": [
+    { "name": { "pl": "Nowa formuła GP", "en": "New GP formula" }, "race_order": "sgp", "stage": 3 },
+    { "name": { "pl": "Klasyczna", "en": "Classic" }, "race_order": "sec", "stage": 1 }
+  ],
+  "stages": [
+    {
+      "name": { "pl": "Brak", "en": "None" },
+      "heats": [],
+      "final_note": { "pl": "Czterej najlepsi po 20 biegach", "en": "Top 4 after heat 20" }
+    },
+    {
+      "name": { "pl": "1 półfinał", "en": "1 semi-final" },
+      "heats": [
+        {
+          "name": { "pl": "Półfinał", "en": "Semi-final" },
+          "note": { "pl": "Miejsca 3, 4, 5 i 6", "en": "Riders placed 3rd, 4th, 5th and 6th" }
+        }
+      ],
+      "final_note": { "pl": "Dwaj najlepsi po 20 biegach i dwaj najlepsi z półfinału", "en": "Top 2 after heat 20 and top 2 from the semi-final" }
+    },
+    {
+      "name": { "pl": "2 półfinały", "en": "2 semi-finals" },
+      "heats": [
+        {
+          "name": { "pl": "Półfinał 1", "en": "Semi-final 1" },
+          "note": { "pl": "Miejsca 1, 4, 6 i 7", "en": "Riders placed 1st, 4th, 6th and 7th" }
+        },
+        {
+          "name": { "pl": "Półfinał 2", "en": "Semi-final 2" },
+          "note": { "pl": "Miejsca 2, 3, 5 i 8", "en": "Riders placed 2nd, 3rd, 5th and 8th" }
+        }
+      ],
+      "final_note": { "pl": "Dwaj najlepsi z każdego półfinału", "en": "Top 2 from each semi-final" }
+    },
+    {
+      "name": { "pl": "2 LCQ", "en": "2 LCQs" },
+      "heats": [
+        {
+          "name": { "pl": "LCQ 1", "en": "LCQ 1" },
+          "note": { "pl": "Miejsca 3, 6, 8 i 9", "en": "Riders placed 3rd, 6th, 8th and 9th" }
+        },
+        {
+          "name": { "pl": "LCQ 2", "en": "LCQ 2" },
+          "note": { "pl": "Miejsca 4, 5, 7 i 10", "en": "Riders placed 4th, 5th, 7th and 10th" }
+        }
+      ],
+      "final_note": { "pl": "Dwaj najlepsi po 20 biegach oraz zwycięzcy LCQ 1 i LCQ 2", "en": "Top 2 after heat 20, LCQ 1 and LCQ 2 winners" }
+    }
+  ],
+  "final": { "pl": "Finał", "en": "Final" },
+  "run_off": { "pl": "Bieg dodatkowy", "en": "Run-off" }
+}

@@ -1,0 +1,31 @@
+# Race order of the British Premiership. Both teams have the numbers 1-8, and
+# number 8 has no heats of their own.
+#
+# One line per heat, riders from the inside gate outwards: [number, "helmet"].
+# Red and blue are the home team, white and yellow the away team.
+# British programmes list the riders by helmet colour, so do not copy their rows.
+#
+# Each rider starts once from each gate in heats 1-14. In heat 10 that makes the
+# away riders 3 start from gate 2 and 4 from gate 4.
+
+heats = [
+  [[2, "yellow"],   [2, "blue"],     [1, "white"],    [1, "red"]],       # 1
+  [[6, "red"],      [6, "white"],    [7, "blue"],     [7, "yellow"]],    # 2
+  [[3, "white"],    [4, "blue"],     [4, "yellow"],   [3, "red"]],       # 3
+  [[7, "yellow"],   [7, "blue"],     [5, "white"],    [5, "red"]],       # 4
+  [[3, "red"],      [2, "yellow"],   [4, "blue"],     [1, "white"]],     # 5
+  [[5, "white"],    [1, "red"],      [6, "yellow"],   [2, "blue"]],      # 6
+  [[5, "red"],      [4, "yellow"],   [6, "blue"],     [3, "white"]],     # 7
+  [[7, "blue"],     [7, "yellow"],   [2, "red"],      [2, "white"]],     # 8
+  [[4, "blue"],     [5, "white"],    [3, "red"],      [6, "yellow"]],    # 9
+  [[2, "blue"],     [3, "white"],    [1, "red"],      [4, "yellow"]],    # 10
+  [[1, "white"],    [5, "red"],      [2, "yellow"],   [6, "blue"]],      # 11
+  [[6, "yellow"],   [3, "red"],      [3, "white"],    [7, "blue"]],      # 12
+  [[1, "red"],      [1, "white"],    [5, "blue"],     [5, "yellow"]],    # 13
+  [[4, "white"],    [6, "blue"],     [7, "yellow"],   [4, "red"]],       # 14
+]
+
+# Heats whose riders are chosen during the match: only the helmet colours.
+nominated_heats = [
+  ["red", "white", "blue", "yellow"],   # 15
+]
