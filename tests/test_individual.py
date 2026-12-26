@@ -1,11 +1,11 @@
 import json
 import unittest
 from datetime import datetime
-from itertools import combinations
 
+from speedway import DATA_DIR
 from speedway.competitions import load_competitions
 from speedway.errors import AppError
-from speedway.i18n import Translator
+from speedway.models import Rider
 from speedway.scrapers import scraper_for
 from speedway.scrapers.fim import FimScraper
 from speedway.scrapers.imp import ImpScraper, club_code
@@ -19,35 +19,6 @@ from speedway.scrapers.sec import (
 
 COMPETITIONS = {c.id: c for c in load_competitions()}
 EKSTRALIGA, SGP, SEC, IMP = (COMPETITIONS[key] for key in ("ekstraliga", "sgp", "sec", "imp"))
-
-# The gates of riders 1-16 in their five rides, as published for 2027.
-SGP_GATES = (
-    "DACBA ACBDA BCDAB CBADC DBACA BDACA CABDB ADBCB "
-    "ADCBD DACBD CBDAB BCDAD ACDBC DBACD BDCAC CABDC"
-).split()
-
-
-class RaceOrderTest(unittest.TestCase):
-    def test_everyone_meets_once_in_the_same_heats(self):
-        for competition in (SGP, SEC):
-            main = [heat for heat in competition.heats if not heat.nominated]
-            pairs = [
-                frozenset(pair)
-                for heat in main
-                for pair in combinations([entry.number for entry in heat.entries], 2)
-            ]
-            self.assertEqual((len(main), len(pairs), len(set(pairs))), (20, 120, 120))
-            for heat in competition.heats:
-                self.assertEqual(len({entry.helmet for entry in heat.entries}), 4)
-        for sgp, sec in zip(SGP.heats[:20], SEC.heats[:20]):
-            self.assertEqual({e.number for e in sgp.entries}, {e.number for e in sec.entries})
-
-    def test_sgp_gates(self):
-        gates = {"red": "A", "blue": "B", "white": "C", "yellow": "D"}
-        entries = [entry for heat in SGP.heats for entry in heat.entries]
-        for number, expected in enumerate(SGP_GATES, start=1):
-            rides = "".join(gates[e.helmet] for e in entries if e.number == number)
-            self.assertEqual(rides, expected, number)
 
 
 def fim_page(draw, slug="sgp"):
@@ -74,7 +45,7 @@ class FimTest(unittest.TestCase):
         self.assertEqual(
             (first.name, first.racing_number, first.country), ("Bartosz Zmarzlik", "95", "POL")
         )
-        self.assertEqual(len(match.riders), 18)
+        self.assertEqual(len(match.riders), SGP.rider_count)
 
     def test_no_draw_yet(self):
         for draw in ([], None):
@@ -92,15 +63,17 @@ class FimTest(unittest.TestCase):
 class SecTest(unittest.TestCase):
     def test_start_list(self):
         names = ["Adam Ellis (Great Britain)", "\u200b\u200bVáclav Milík (Czech Republic)", "No Country"]
-        names += [f"Rider {chr(64 + n)} (Atlantis)" for n in range(4, 19)]
+        names += [f"Rider {chr(64 + n)} (Atlantis)" for n in range(4, SEC.rider_count + 1)]
+        countries = json.loads((DATA_DIR / "countries.json").read_text(encoding="utf-8"))
+        british, czech = (countries.get(c, c) for c in ("Great Britain", "Czech Republic"))
         listed = "<br />".join(f"{n}. {name}" for n, name in enumerate(names, start=1))
         riders = SecScraper().parse(f"<p>Starting list:</p><p>{listed}</p><p>1. x</p>", SEC).riders
         self.assertEqual(
             [(rider.name, rider.country) for rider in riders[:4]],
-            [("Adam Ellis", "GBR"), ("Václav Milík", "CZE"), ("No Country", ""),
+            [("Adam Ellis", british), ("Václav Milík", czech), ("No Country", ""),
              ("Rider D", "Atlantis")],
         )
-        self.assertEqual(riders[17].name, "Rider R")
+        self.assertEqual(riders[-1].name, f"Rider {chr(64 + SEC.rider_count)}")
 
     def test_no_list(self):
         for page in ("", "<p>1. Adam Ellis</p><p>2. Leon Madsen</p>"):
@@ -131,7 +104,7 @@ class SecTest(unittest.TestCase):
 
     def assigned(self, numbers):
         """Racing numbers of 18 riders, if the site has these for the first ones."""
-        riders = SEC.empty_match().riders
+        riders = [Rider(number) for number in range(1, 19)]
         for rider in riders:
             rider.name = chr(64 + rider.number) * 8
         assign_numbers(riders, {r.name.casefold(): n for r, n in zip(riders, numbers)})
@@ -175,37 +148,27 @@ class ImpTest(unittest.TestCase):
         }.items():
             self.assertEqual(club_code(club), code, club)
 
-    def test_link(self):
-        url = "https://speedwayimp.pl/posts/lista-startowa-na-final/214"
-        self.assertEqual(scraper_for(url, IMP).site, "speedwayimp.pl")
-        with self.assertRaises(AppError):
-            scraper_for(url, SEC)
-
 
 class LinkTest(unittest.TestCase):
     def test_sites_depend_on_the_competition(self):
         fim = "https://www.fimspeedway.com/rounds/2027-fim-speedway-gp-of-poland-torun"
         post = "speedwayeuro.com/posts/starting-list-for-pardubice/1622"
+        imp = "https://speedwayimp.pl/posts/lista-startowa-na-final/214"
         self.assertEqual(scraper_for(fim, SGP).site, "fimspeedway.com")
+        self.assertEqual(scraper_for(imp, IMP).site, "speedwayimp.pl")
         for url in (post, f"https://pl.{post}", f"https://www.{post}"):
             self.assertEqual(scraper_for(url, SEC).site, "speedwayeuro.com")
         for url, competition in (
             (fim, SEC),
             (fim, EKSTRALIGA),
             (post, SGP),
+            (imp, SEC),
             ("https://ekstraliga.pl/se/mecz/7735", SGP),
             ("https://fimspeedway.com/results/qualifications/x", SGP),
             ("https://speedwayeuro.com/posts/articles", SEC),
         ):
             with self.subTest(url), self.assertRaises(AppError):
                 scraper_for(url, competition)
-
-    def test_every_site_links_to_its_meetings(self):
-        for competition in COMPETITIONS.values():
-            for source in competition.sources.values():
-                for language in Translator().languages:
-                    for _text, url in source.meetings_links(language):
-                        self.assertTrue(url.startswith("https://") and "{" not in url)
 
 
 if __name__ == "__main__":

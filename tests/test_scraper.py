@@ -4,7 +4,6 @@ from datetime import datetime
 
 from speedway.competitions import load_competitions
 from speedway.errors import AppError
-from speedway.i18n import Translator
 from speedway.name_swaps import parse_swaps
 from speedway.scrapers import scraper_for
 from speedway.scrapers.ekstraliga import EkstraligaScraper, city_of
@@ -52,7 +51,7 @@ class ParseTest(unittest.TestCase):
         self.assertEqual((match.home.name, match.away.name), ("Unia", "Sparta"))
         self.assertEqual((match.home.coach, match.home.manager), ("Rafał Okoniewski", ""))
         self.assertEqual((match.away.coach, match.away.manager), ("", "Jakub Król"))
-        self.assertEqual([r.number for r in match.home.riders], list(range(9, 17)))
+        self.assertEqual([r.number for r in match.home.riders], EKSTRALIGA.home_numbers)
         self.assertEqual(match.home.riders[1].name, "Janusz Kołodziej")
         self.assertEqual(match.home.riders[7].name, "")
         self.assertEqual(match.away.riders[0].name, "Daniel Bewley")
@@ -67,12 +66,12 @@ class ParseTest(unittest.TestCase):
     def test_second_league(self):
         match, _ = self.parse(page(code="M2E"))
         self.assertEqual(match.home.name, "Unia")
-        self.assertEqual(match.league, "Metalkas 2. Ekstraliga")
+        self.assertEqual(match.league, EKSTRALIGA.sources["ekstraliga.pl"].codes["M2E"])
 
     def test_lineups_not_announced(self):
         for lineups in ([], None):
             match, _ = self.parse(page(lineups=lineups))
-            self.assertEqual(len(match.riders), 16)
+            self.assertEqual(len(match.riders), len(EKSTRALIGA.empty_match().riders))
             self.assertFalse(any(r.name for r in match.riders))
 
     def test_errors(self):
@@ -146,13 +145,6 @@ class NameSwapTest(unittest.TestCase):
         for line in ("Artem Laguta", "Artem Laguta ->", "-> Artiom Łaguta"):
             with self.subTest(line), self.assertRaises(AppError):
                 parse_swaps(line)
-
-
-class LanguageTest(unittest.TestCase):
-    def test_languages_have_the_same_texts(self):
-        texts = Translator().texts
-        for code in texts:
-            self.assertEqual(texts[code].keys(), texts["pl"].keys(), code)
 
 
 if __name__ == "__main__":

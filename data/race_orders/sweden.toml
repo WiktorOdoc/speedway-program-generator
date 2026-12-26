@@ -3,8 +3,8 @@
 # One line per heat, riders from the inside gate outwards: [number, "helmet"].
 # Red and blue are the home team, white and yellow the away team.
 #
-# Each rider starts once from each gate in heats 1-14. In heat 13 that makes the
-# home riders 2 in blue and 3 in red.
+# Each rider starts once from each gate in heats 1-14. In heat 13 the home riders
+# are 2 in red from gate 2 and 3 in blue from gate 4, as seen on a match replay.
 
 heats = [
   [[2, "blue"],    [1, "white"],   [1, "red"],     [2, "yellow"]],   # 1
@@ -19,7 +19,7 @@ heats = [
   [[6, "white"],   [7, "blue"],    [5, "yellow"],  [1, "red"]],      # 10
   [[3, "white"],   [4, "blue"],    [2, "yellow"],  [5, "red"]],      # 11
   [[6, "blue"],    [6, "white"],   [7, "red"],     [7, "yellow"]],   # 12
-  [[1, "white"],   [2, "blue"],    [4, "yellow"],  [3, "red"]],      # 13
+  [[1, "white"],   [2, "red"],     [4, "yellow"],  [3, "blue"]],     # 13
   [[1, "red"],     [5, "yellow"],  [5, "blue"],    [3, "white"]],    # 14
 ]
 

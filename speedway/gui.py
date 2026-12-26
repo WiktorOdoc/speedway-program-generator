@@ -1,6 +1,8 @@
 import tkinter as tk
 import webbrowser
 from concurrent.futures import Future, ThreadPoolExecutor
+from copy import deepcopy
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, font, messagebox, ttk
@@ -16,6 +18,7 @@ from .i18n import Translator
 from .meetings import Meeting
 from .models import IndividualMatch, Match, Rider, Team, TeamMatch
 from .name_swaps import apply_name_swaps
+from .preview import Content, PreviewWindow
 from .race_card import create_race_card, suggested_file_name
 from .scrapers import LineupScraper, scraper_for, scrapers_for
 from .taskbar import set_taskbar_identity
@@ -27,6 +30,12 @@ LOGO_SIZE = 64  # team logos
 HEADER_ICON_SIZE = 48
 DATE_FORMAT = "%d.%m.%Y %H:%M"
 DAY_FORMAT = "%d.%m.%Y"  # while the time is not known
+
+
+def parse_date(text: str) -> datetime | None:
+    """Raises ValueError if it is not a date in one of the two formats."""
+    form = DATE_FORMAT if " " in text else DAY_FORMAT
+    return datetime.strptime(text, form) if text else None
 
 
 def add_field(
@@ -183,12 +192,29 @@ class MatchEditor(ttk.Frame):
     def save(self) -> None:
         text = self.date.get().strip()
         try:
-            form = DATE_FORMAT if " " in text else DAY_FORMAT
-            date = datetime.strptime(text, form) if text else None
+            date = parse_date(text)
         except ValueError:
             raise AppError("error_bad_date", value=text) from None
         self.save_texts()
         self.match.date = date
+
+    def draft(self) -> tuple[Match, bool]:
+        """A copy as typed so far, and whether the date is valid.
+
+        While the time is being typed, the day alone is used.
+        """
+        self.save_texts()
+        text = self.date.get().strip()
+        valid, date = True, None
+        try:
+            date = parse_date(text)
+        except ValueError:
+            valid = False
+            try:
+                date = parse_date(text.split()[0])
+            except ValueError:
+                pass  # not even the day is complete
+        return replace(deepcopy(self.match), date=date), valid
 
 
 class TeamMatchEditor(MatchEditor):
@@ -334,6 +360,12 @@ class MatchPage(ttk.Frame):
             style="Big.Primary.TButton", cursor="hand2",
         )
         self.generate_button.pack(side="right")
+        preview = ttk.Button(
+            bottom, text=t("preview"), command=app.show_preview,
+            style="Secondary.TButton", cursor="hand2",
+        )
+        preview.pack(side="right", padx=(0, 10))
+        preview.bind("<ButtonPress-1>", app.remember_focus)  # before the button takes it
         self.clear_button = ttk.Button(
             bottom, text=t("clear"), command=app.clear,
             style="Secondary.TButton", cursor="hand2",
@@ -431,9 +463,12 @@ class App(tk.Tk):
         self.competition: Competition | None = None  # None: the upcoming meetings
         self._executor = ThreadPoolExecutor(max_workers=1)
         self._busy = False  # while a lineup is loading
+        self._saving = False  # while Generate has a window open
         # One worker for each section, so that a slow site does not hold up the others.
         self._calendar_executor = ThreadPoolExecutor(max_workers=len(SECTIONS))
         self._calendars: dict[int, Future] = {}  # position of the section -> its meetings
+        self._preview: PreviewWindow | None = None
+        self._typing_in: tk.Misc | None = None  # what had the keyboard before Preview was pressed
         with Image.open(ICON) as icon:
             icon.size = (HEADER_ICON_SIZE, HEADER_ICON_SIZE)  # picks that size from the file
             self._header_icon = ImageTk.PhotoImage(icon, master=self)
@@ -604,6 +639,26 @@ class App(tk.Tk):
     def clear(self) -> None:
         self.page.clear()
 
+    def remember_focus(self, _event=None) -> None:
+        self._typing_in = self.focus_lastfor()
+
+    def show_preview(self) -> None:
+        typing_in, self._typing_in = self._typing_in, None
+        if not typing_in or not typing_in.winfo_exists():  # e.g. pressed with the keyboard
+            typing_in = self.focus_lastfor()
+        if not self._preview:
+            self._preview = PreviewWindow(
+                self, self.t, self._preview_content, save=self.generate, can_save=self._can_save
+            )
+        self._preview.open(typing_in)
+
+    def _preview_content(self) -> Content | None:
+        if not self.competition:  # the upcoming meetings are on screen
+            return None
+        page = self.page
+        match, valid_date = page.editor.draft()
+        return Content(match, page.competition.heats, valid_date)
+
     def load(self) -> None:
         page = self.page
         url = page.url.get()
@@ -677,7 +732,20 @@ class App(tk.Tk):
             text = self.t("error_unexpected", reason=repr(error))
         messagebox.showerror(self.t("error"), text, parent=self)
 
+    def _can_save(self) -> bool:
+        return bool(self.competition) and not self._busy and not self._saving
+
     def generate(self) -> None:
+        # The preview can still be clicked while the save window is open.
+        if not self._can_save():
+            return
+        self._saving = True
+        try:
+            self._generate()
+        finally:
+            self._saving = False
+
+    def _generate(self) -> None:
         page = self.page
         page.status.set("")
         try:

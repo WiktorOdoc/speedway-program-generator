@@ -89,13 +89,17 @@ class UpcomingView(ttk.Frame):
         if not meetings:
             self._add_message(body, self.t("no_upcoming"))
             return
-        rows = self._scrolling(body)
+        rows, wheel = self._scrolling(body)
         for meeting in meetings:
             self._add_meeting(rows, section, meeting)
+        self._bind_wheel(body, wheel)
 
     @staticmethod
-    def _scrolling(parent) -> tk.Frame:
-        """A frame that gains a scroll bar if its content is taller than the card."""
+    def _scrolling(parent) -> tuple[tk.Frame, Callable[[tk.Event], str]]:
+        """A frame that gains a scroll bar if its content is taller than the card.
+
+        Also returns what the mouse wheel does on that card.
+        """
         canvas = tk.Canvas(
             parent, background=style.WHITE, highlightthickness=0, width=1, height=1,
         )
@@ -117,18 +121,24 @@ class UpcomingView(ttk.Frame):
                 bar.pack_forget()
                 canvas.yview_moveto(0)
 
-        def wheel(event) -> None:
-            if overflows() and style.is_over(parent, event):
+        def wheel(event) -> str:
+            if overflows():
                 canvas.yview_scroll(-1 if event.delta > 0 else 1, "units")
+            return "break"
 
         canvas.configure(yscrollincrement=30)
         canvas.bind("<Configure>", resize)
         inner.bind("<Configure>", resize)
-        # The wheel is reported to whatever is under the mouse, so listen everywhere
-        # while the mouse is on this card.
-        for widget in (parent, canvas, inner):
-            widget.bind("<Enter>", lambda _event: canvas.bind_all("<MouseWheel>", wheel), add="+")
-        return inner
+        return inner, wheel
+
+    def _bind_wheel(self, widget: tk.Misc, wheel: Callable[[tk.Event], str]) -> None:
+        """The wheel is reported to whatever is under the mouse, so bind all of a card.
+
+        Not bind_all: that reaches other windows, and outlives the card.
+        """
+        widget.bind("<MouseWheel>", wheel)
+        for child in widget.winfo_children():
+            self._bind_wheel(child, wheel)
 
     @staticmethod
     def _add_message(parent, text: str) -> None:
